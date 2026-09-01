@@ -30,3 +30,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local environment / secrets
+.env
+.env.*
+mt5-connector/.env
+mt5-connector/.venv/

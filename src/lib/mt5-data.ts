@@ -6,6 +6,7 @@ export type Broker = {
   server: string;
   status: ConnectionStatus;
   managerLogin: string;
+  password?: string;
   lastUpdate: string;
 };
 

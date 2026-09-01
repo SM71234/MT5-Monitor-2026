@@ -15,9 +15,17 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as MonitoredRouteImport } from './routes/monitored'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ApiBrokersRouteImport } from './routes/api/brokers'
+import { Route as ApiSessionRouteImport } from './routes/api/session'
 import { Route as ClientLoginRouteImport } from './routes/client.$login'
 import { Route as NotificationsIndexRouteImport } from './routes/notifications.index'
 import { Route as NotificationsIdRouteImport } from './routes/notifications.$id'
+import { Route as ApiBrokersIdRouteImport } from './routes/api/brokers.$id'
+import { Route as ApiBrokersIdStatusRouteImport } from './routes/api/brokers.$id.status'
+import { Route as ApiBrokersIdTestConnectionRouteImport } from './routes/api/brokers.$id.test-connection'
+import { Route as ApiBrokersIdClientsLoginRouteImport } from './routes/api/brokers.$id.clients.$login'
+import { Route as ApiBrokersIdClientsSearchRouteImport } from './routes/api/brokers.$id.clients.search'
+import { Route as ApiBrokersIdClientsLoginPositionsRouteImport } from './routes/api/brokers.$id.clients.$login.positions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -49,6 +57,16 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBrokersRoute = ApiBrokersRouteImport.update({
+  id: '/api/brokers',
+  path: '/api/brokers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSessionRoute = ApiSessionRouteImport.update({
+  id: '/api/session',
+  path: '/api/session',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClientLoginRoute = ClientLoginRouteImport.update({
   id: '/client/$login',
   path: '/client/$login',
@@ -64,6 +82,40 @@ const NotificationsIdRoute = NotificationsIdRouteImport.update({
   path: '/notifications/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBrokersIdRoute = ApiBrokersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiBrokersRoute,
+} as any)
+const ApiBrokersIdStatusRoute = ApiBrokersIdStatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => ApiBrokersIdRoute,
+} as any)
+const ApiBrokersIdTestConnectionRoute =
+  ApiBrokersIdTestConnectionRouteImport.update({
+    id: '/test-connection',
+    path: '/test-connection',
+    getParentRoute: () => ApiBrokersIdRoute,
+  } as any)
+const ApiBrokersIdClientsLoginRoute =
+  ApiBrokersIdClientsLoginRouteImport.update({
+    id: '/clients/$login',
+    path: '/clients/$login',
+    getParentRoute: () => ApiBrokersIdRoute,
+  } as any)
+const ApiBrokersIdClientsSearchRoute =
+  ApiBrokersIdClientsSearchRouteImport.update({
+    id: '/clients/search',
+    path: '/clients/search',
+    getParentRoute: () => ApiBrokersIdRoute,
+  } as any)
+const ApiBrokersIdClientsLoginPositionsRoute =
+  ApiBrokersIdClientsLoginPositionsRouteImport.update({
+    id: '/positions',
+    path: '/positions',
+    getParentRoute: () => ApiBrokersIdClientsLoginRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -72,9 +124,17 @@ export interface FileRoutesByFullPath {
   '/monitored': typeof MonitoredRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/api/brokers': typeof ApiBrokersRouteWithChildren
+  '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
   '/notifications/': typeof NotificationsIndexRoute
+  '/api/brokers/$id': typeof ApiBrokersIdRouteWithChildren
+  '/api/brokers/$id/status': typeof ApiBrokersIdStatusRoute
+  '/api/brokers/$id/test-connection': typeof ApiBrokersIdTestConnectionRoute
+  '/api/brokers/$id/clients/$login': typeof ApiBrokersIdClientsLoginRouteWithChildren
+  '/api/brokers/$id/clients/search': typeof ApiBrokersIdClientsSearchRoute
+  '/api/brokers/$id/clients/$login/positions': typeof ApiBrokersIdClientsLoginPositionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,9 +143,17 @@ export interface FileRoutesByTo {
   '/monitored': typeof MonitoredRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/api/brokers': typeof ApiBrokersRouteWithChildren
+  '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
   '/notifications': typeof NotificationsIndexRoute
+  '/api/brokers/$id': typeof ApiBrokersIdRouteWithChildren
+  '/api/brokers/$id/status': typeof ApiBrokersIdStatusRoute
+  '/api/brokers/$id/test-connection': typeof ApiBrokersIdTestConnectionRoute
+  '/api/brokers/$id/clients/$login': typeof ApiBrokersIdClientsLoginRouteWithChildren
+  '/api/brokers/$id/clients/search': typeof ApiBrokersIdClientsSearchRoute
+  '/api/brokers/$id/clients/$login/positions': typeof ApiBrokersIdClientsLoginPositionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,9 +163,17 @@ export interface FileRoutesById {
   '/monitored': typeof MonitoredRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/api/brokers': typeof ApiBrokersRouteWithChildren
+  '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
   '/notifications/': typeof NotificationsIndexRoute
+  '/api/brokers/$id': typeof ApiBrokersIdRouteWithChildren
+  '/api/brokers/$id/status': typeof ApiBrokersIdStatusRoute
+  '/api/brokers/$id/test-connection': typeof ApiBrokersIdTestConnectionRoute
+  '/api/brokers/$id/clients/$login': typeof ApiBrokersIdClientsLoginRouteWithChildren
+  '/api/brokers/$id/clients/search': typeof ApiBrokersIdClientsSearchRoute
+  '/api/brokers/$id/clients/$login/positions': typeof ApiBrokersIdClientsLoginPositionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -108,9 +184,17 @@ export interface FileRouteTypes {
     | '/monitored'
     | '/search'
     | '/settings'
+    | '/api/brokers'
+    | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
     | '/notifications/'
+    | '/api/brokers/$id'
+    | '/api/brokers/$id/status'
+    | '/api/brokers/$id/test-connection'
+    | '/api/brokers/$id/clients/$login'
+    | '/api/brokers/$id/clients/search'
+    | '/api/brokers/$id/clients/$login/positions'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -119,9 +203,17 @@ export interface FileRouteTypes {
     | '/monitored'
     | '/search'
     | '/settings'
+    | '/api/brokers'
+    | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
     | '/notifications'
+    | '/api/brokers/$id'
+    | '/api/brokers/$id/status'
+    | '/api/brokers/$id/test-connection'
+    | '/api/brokers/$id/clients/$login'
+    | '/api/brokers/$id/clients/search'
+    | '/api/brokers/$id/clients/$login/positions'
   id:
     | '__root__'
     | '/'
@@ -130,9 +222,17 @@ export interface FileRouteTypes {
     | '/monitored'
     | '/search'
     | '/settings'
+    | '/api/brokers'
+    | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
     | '/notifications/'
+    | '/api/brokers/$id'
+    | '/api/brokers/$id/status'
+    | '/api/brokers/$id/test-connection'
+    | '/api/brokers/$id/clients/$login'
+    | '/api/brokers/$id/clients/search'
+    | '/api/brokers/$id/clients/$login/positions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -142,6 +242,8 @@ export interface RootRouteChildren {
   MonitoredRoute: typeof MonitoredRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
+  ApiBrokersRoute: typeof ApiBrokersRouteWithChildren
+  ApiSessionRoute: typeof ApiSessionRoute
   ClientLoginRoute: typeof ClientLoginRoute
   NotificationsIdRoute: typeof NotificationsIdRoute
   NotificationsIndexRoute: typeof NotificationsIndexRoute
@@ -191,6 +293,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/brokers': {
+      id: '/api/brokers'
+      path: '/api/brokers'
+      fullPath: '/api/brokers'
+      preLoaderRoute: typeof ApiBrokersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/session': {
+      id: '/api/session'
+      path: '/api/session'
+      fullPath: '/api/session'
+      preLoaderRoute: typeof ApiSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/client/$login': {
       id: '/client/$login'
       path: '/client/$login'
@@ -212,8 +328,95 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/brokers/$id': {
+      id: '/api/brokers/$id'
+      path: '/$id'
+      fullPath: '/api/brokers/$id'
+      preLoaderRoute: typeof ApiBrokersIdRouteImport
+      parentRoute: typeof ApiBrokersRoute
+    }
+    '/api/brokers/$id/status': {
+      id: '/api/brokers/$id/status'
+      path: '/status'
+      fullPath: '/api/brokers/$id/status'
+      preLoaderRoute: typeof ApiBrokersIdStatusRouteImport
+      parentRoute: typeof ApiBrokersIdRoute
+    }
+    '/api/brokers/$id/test-connection': {
+      id: '/api/brokers/$id/test-connection'
+      path: '/test-connection'
+      fullPath: '/api/brokers/$id/test-connection'
+      preLoaderRoute: typeof ApiBrokersIdTestConnectionRouteImport
+      parentRoute: typeof ApiBrokersIdRoute
+    }
+    '/api/brokers/$id/clients/$login': {
+      id: '/api/brokers/$id/clients/$login'
+      path: '/clients/$login'
+      fullPath: '/api/brokers/$id/clients/$login'
+      preLoaderRoute: typeof ApiBrokersIdClientsLoginRouteImport
+      parentRoute: typeof ApiBrokersIdRoute
+    }
+    '/api/brokers/$id/clients/search': {
+      id: '/api/brokers/$id/clients/search'
+      path: '/clients/search'
+      fullPath: '/api/brokers/$id/clients/search'
+      preLoaderRoute: typeof ApiBrokersIdClientsSearchRouteImport
+      parentRoute: typeof ApiBrokersIdRoute
+    }
+    '/api/brokers/$id/clients/$login/positions': {
+      id: '/api/brokers/$id/clients/$login/positions'
+      path: '/positions'
+      fullPath: '/api/brokers/$id/clients/$login/positions'
+      preLoaderRoute: typeof ApiBrokersIdClientsLoginPositionsRouteImport
+      parentRoute: typeof ApiBrokersIdClientsLoginRoute
+    }
   }
 }
+
+interface ApiBrokersIdClientsLoginRouteChildren {
+  ApiBrokersIdClientsLoginPositionsRoute: typeof ApiBrokersIdClientsLoginPositionsRoute
+}
+
+const ApiBrokersIdClientsLoginRouteChildren: ApiBrokersIdClientsLoginRouteChildren =
+  {
+    ApiBrokersIdClientsLoginPositionsRoute:
+      ApiBrokersIdClientsLoginPositionsRoute,
+  }
+
+const ApiBrokersIdClientsLoginRouteWithChildren =
+  ApiBrokersIdClientsLoginRoute._addFileChildren(
+    ApiBrokersIdClientsLoginRouteChildren,
+  )
+
+interface ApiBrokersIdRouteChildren {
+  ApiBrokersIdStatusRoute: typeof ApiBrokersIdStatusRoute
+  ApiBrokersIdTestConnectionRoute: typeof ApiBrokersIdTestConnectionRoute
+  ApiBrokersIdClientsLoginRoute: typeof ApiBrokersIdClientsLoginRouteWithChildren
+  ApiBrokersIdClientsSearchRoute: typeof ApiBrokersIdClientsSearchRoute
+}
+
+const ApiBrokersIdRouteChildren: ApiBrokersIdRouteChildren = {
+  ApiBrokersIdStatusRoute: ApiBrokersIdStatusRoute,
+  ApiBrokersIdTestConnectionRoute: ApiBrokersIdTestConnectionRoute,
+  ApiBrokersIdClientsLoginRoute: ApiBrokersIdClientsLoginRouteWithChildren,
+  ApiBrokersIdClientsSearchRoute: ApiBrokersIdClientsSearchRoute,
+}
+
+const ApiBrokersIdRouteWithChildren = ApiBrokersIdRoute._addFileChildren(
+  ApiBrokersIdRouteChildren,
+)
+
+interface ApiBrokersRouteChildren {
+  ApiBrokersIdRoute: typeof ApiBrokersIdRouteWithChildren
+}
+
+const ApiBrokersRouteChildren: ApiBrokersRouteChildren = {
+  ApiBrokersIdRoute: ApiBrokersIdRouteWithChildren,
+}
+
+const ApiBrokersRouteWithChildren = ApiBrokersRoute._addFileChildren(
+  ApiBrokersRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -222,6 +425,8 @@ const rootRouteChildren: RootRouteChildren = {
   MonitoredRoute: MonitoredRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
+  ApiBrokersRoute: ApiBrokersRouteWithChildren,
+  ApiSessionRoute: ApiSessionRoute,
   ClientLoginRoute: ClientLoginRoute,
   NotificationsIdRoute: NotificationsIdRoute,
   NotificationsIndexRoute: NotificationsIndexRoute,

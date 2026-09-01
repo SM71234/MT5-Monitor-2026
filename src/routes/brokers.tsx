@@ -106,14 +106,44 @@ function AddBrokerForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
   const [server, setServer] = useState("");
   const [managerLogin, setManagerLogin] = useState("");
+  const [password, setPassword] = useState("");
+
+  const testConnection = async () => {
+    const login = Number.parseInt(managerLogin, 10);
+    if (!server || !Number.isFinite(login) || !password) {
+      throw new Error("Broker server, manager login and password are required.");
+    }
+
+    const response = await fetch("http://127.0.0.1:8765/v1/test", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Connector-Secret": "dev-connector-secret",
+      },
+      body: JSON.stringify({ server, login, password }),
+    });
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload?.message || "MT5 connection failed.");
+    }
+
+    return payload;
+  };
 
   return (
     <form
       className="panel enter mt-4 space-y-3 p-4"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        store.addBroker({ name, server, managerLogin });
-        onDone();
+
+        try {
+          await testConnection();
+          store.addBroker({ name, server, managerLogin, password });
+          onDone();
+        } catch (error) {
+          window.alert(error instanceof Error ? error.message : "Unable to connect to MT5 broker.");
+        }
       }}
     >
       <div className="flex items-center justify-between">
@@ -135,6 +165,13 @@ function AddBrokerForm({ onDone }: { onDone: () => void }) {
         onChange={setManagerLogin}
         placeholder="100234"
       />
+      <Field
+        label="Manager password"
+        value={password}
+        onChange={setPassword}
+        placeholder="••••••••"
+        type="password"
+      />
       <button
         type="submit"
         className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground"
@@ -150,11 +187,13 @@ function Field({
   value,
   onChange,
   placeholder,
+  type = "text",
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
+  type?: string;
 }) {
   return (
     <label className="block space-y-1.5">
@@ -162,6 +201,7 @@ function Field({
       <input
         required
         value={value}
+        type={type}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="w-full rounded-lg border border-input bg-secondary/60 px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
