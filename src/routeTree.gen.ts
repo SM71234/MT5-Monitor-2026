@@ -16,6 +16,7 @@ import { Route as MonitoredRouteImport } from './routes/monitored'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ApiBrokersRouteImport } from './routes/api/brokers'
+import { Route as ApiMonitoredRouteImport } from './routes/api/monitored'
 import { Route as ApiSessionRouteImport } from './routes/api/session'
 import { Route as ClientLoginRouteImport } from './routes/client.$login'
 import { Route as NotificationsIndexRouteImport } from './routes/notifications.index'
@@ -60,6 +61,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const ApiBrokersRoute = ApiBrokersRouteImport.update({
   id: '/api/brokers',
   path: '/api/brokers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMonitoredRoute = ApiMonitoredRouteImport.update({
+  id: '/api/monitored',
+  path: '/api/monitored',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSessionRoute = ApiSessionRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/api/brokers': typeof ApiBrokersRouteWithChildren
+  '/api/monitored': typeof ApiMonitoredRoute
   '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/api/brokers': typeof ApiBrokersRouteWithChildren
+  '/api/monitored': typeof ApiMonitoredRoute
   '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/api/brokers': typeof ApiBrokersRouteWithChildren
+  '/api/monitored': typeof ApiMonitoredRoute
   '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/api/brokers'
+    | '/api/monitored'
     | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/api/brokers'
+    | '/api/monitored'
     | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/api/brokers'
+    | '/api/monitored'
     | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
@@ -243,6 +255,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   ApiBrokersRoute: typeof ApiBrokersRouteWithChildren
+  ApiMonitoredRoute: typeof ApiMonitoredRoute
   ApiSessionRoute: typeof ApiSessionRoute
   ClientLoginRoute: typeof ClientLoginRoute
   NotificationsIdRoute: typeof NotificationsIdRoute
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       path: '/api/brokers'
       fullPath: '/api/brokers'
       preLoaderRoute: typeof ApiBrokersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/monitored': {
+      id: '/api/monitored'
+      path: '/api/monitored'
+      fullPath: '/api/monitored'
+      preLoaderRoute: typeof ApiMonitoredRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/session': {
@@ -426,6 +446,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   ApiBrokersRoute: ApiBrokersRouteWithChildren,
+  ApiMonitoredRoute: ApiMonitoredRoute,
   ApiSessionRoute: ApiSessionRoute,
   ClientLoginRoute: ClientLoginRoute,
   NotificationsIdRoute: NotificationsIdRoute,

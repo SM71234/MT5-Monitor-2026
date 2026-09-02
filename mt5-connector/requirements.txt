@@ -1,0 +1,5 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+MT5Manager>=5.0.6000

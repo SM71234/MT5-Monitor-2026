@@ -36,3 +36,6 @@ dist-ssr
 .env.*
 mt5-connector/.env
 mt5-connector/.venv/
+
+# Local encrypted broker configuration and persisted watchlists
+data/

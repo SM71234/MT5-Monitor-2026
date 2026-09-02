@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from "react";
 import {
-  brokers as seedBrokers,
-  notifications as seedNotifications,
   type Broker,
   type NotificationType,
   type TradeNotification,
@@ -36,11 +34,11 @@ const defaultEvents: EventPrefs = {
 let state: AppState = {
   authed: false,
   userName: "Sankalp",
-  brokers: seedBrokers,
-  activeBrokerId: "vayufx",
-  monitored: ["905672", "905790", "905958"],
-  notifications: seedNotifications,
-  readIds: ["n5", "n6", "n7"],
+  brokers: [],
+  activeBrokerId: null,
+  monitored: [],
+  notifications: [],
+  readIds: [],
   pushEnabled: false,
   pushPromptSeen: false,
   telegram: { connected: false, handle: null },
@@ -62,7 +60,7 @@ export const store = {
     return () => listeners.delete(l);
   },
   get: () => state,
-  signIn: () => set({ authed: true }),
+  signIn: (userName?: string) => set({ authed: true, ...(userName ? { userName } : {}) }),
   signOut: () => set({ authed: false }),
   selectBroker: (id: string) => set({ activeBrokerId: id }),
   addBroker: (b: Omit<Broker, "id" | "status" | "lastUpdate">) =>

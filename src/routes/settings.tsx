@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { Bell, Mail, MessageCircle, Palette, ShieldCheck, Smartphone } from "lucide-react";
 import { ThemeSegmented } from "@/components/mt5/ThemeToggle";
-import { AppShell, signOut } from "@/components/mt5/AppShell";
+import { AppShell } from "@/components/mt5/AppShell";
 import { ReadOnlyBadge } from "@/components/mt5/primitives";
 import { store, useAppState } from "@/lib/app-store";
 import { notificationMeta, type NotificationType } from "@/lib/mt5-data";
@@ -36,6 +37,20 @@ const eventOrder: NotificationType[] = [
 
 function SettingsPage() {
   const s = useAppState();
+  const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      // The session cookie is HttpOnly, so it can only be cleared by the API.
+      await fetch("/api/session", { method: "DELETE" });
+    } finally {
+      store.signOut();
+      await navigate({ to: "/", replace: true });
+    }
+  };
 
   return (
     <AppShell
@@ -143,10 +158,12 @@ function SettingsPage() {
 
       <div className="mt-6">
         <button
-          onClick={() => signOut()}
+          type="button"
+          onClick={() => void handleSignOut()}
+          disabled={signingOut}
           className="w-full rounded-lg border border-border bg-secondary py-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
         >
-          Sign out
+          {signingOut ? "Signing out…" : "Sign out"}
         </button>
         <p className="mt-3 text-center text-xs text-muted-foreground">
           MT5 Client Live Monitor · v1.0.0

@@ -1,116 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { Radar, Search as SearchIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Radar, RefreshCw, Search as SearchIcon } from "lucide-react";
 import { AppShell } from "@/components/mt5/AppShell";
-import { ClientCard } from "@/components/mt5/cards";
 import { EmptyState, ReadOnlyBadge } from "@/components/mt5/primitives";
-import { store, useAppState } from "@/lib/app-store";
-import { brokerName, clients } from "@/lib/mt5-data";
+import { money, signedMoney } from "@/lib/mt5-data";
 
-export const Route = createFileRoute("/monitored")({
-  head: () => ({
-    meta: [
-      { title: "Monitored clients · MT5 Client Live Monitor" },
-      {
-        name: "description",
-        content:
-          "Every MT5 client account you are actively monitoring, grouped by broker, with balances, equity and open position counts.",
-      },
-      { property: "og:title", content: "Monitored clients · MT5 Client Live Monitor" },
-      {
-        property: "og:description",
-        content: "Your watchlist of MT5 client accounts grouped by broker.",
-      },
-    ],
-  }),
-  component: MonitoredPage,
-});
+type Item = { brokerId: string; login: number; name: string; balance?: number; equity?: number; floatingProfit?: number; currency?: string; positions: unknown[]; unavailable?: boolean; message?: string };
+type Payload = { clients: Item[]; refreshedAt: string; refreshAfterSeconds: number };
+export const Route = createFileRoute("/monitored")({ component: MonitoredPage });
 
 function MonitoredPage() {
-  const s = useAppState();
-  const [q, setQ] = useState("");
-
-  const groups = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const list = clients.filter(
-      (c) =>
-        s.monitored.includes(c.login) &&
-        (!term || c.name.toLowerCase().includes(term) || c.login.includes(term)),
-    );
-    const map = new Map<string, typeof list>();
-    for (const c of list) {
-      map.set(c.brokerId, [...(map.get(c.brokerId) ?? []), c]);
-    }
-    return [...map.entries()];
-  }, [q, s.monitored]);
-
-  const total = clients.filter((c) => s.monitored.includes(c.login)).length;
-
-  return (
-    <AppShell
-      title="Monitored clients"
-      subtitle={`${total} account${total === 1 ? "" : "s"} watched`}
-      right={<ReadOnlyBadge className="hidden sm:inline-flex" />}
-    >
-      {total === 0 ? (
-        <div className="mt-6">
-          <EmptyState
-            icon={Radar}
-            title="No clients monitored yet"
-            description="Search for an authorized client account and tap the bell to start receiving activity alerts."
-            action={
-              <Link
-                to="/search"
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
-              >
-                <SearchIcon className="size-4" /> Search clients
-              </Link>
-            }
-          />
-        </div>
-      ) : (
-        <>
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-input bg-secondary/60 px-3">
-            <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Filter monitored clients"
-              aria-label="Filter monitored clients"
-              className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
-            />
-          </div>
-
-          {groups.length === 0 ? (
-            <div className="mt-6">
-              <EmptyState
-                icon={Radar}
-                title="No matches"
-                description="No monitored client matches your filter."
-              />
-            </div>
-          ) : (
-            groups.map(([brokerId, list]) => (
-              <section key={brokerId} className="mt-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold">{brokerName(brokerId)}</h2>
-                  <span className="num text-xs text-muted-foreground">{list.length}</span>
-                </div>
-                <div className="mt-3 space-y-3">
-                  {list.map((c) => (
-                    <ClientCard
-                      key={c.login}
-                      client={c}
-                      monitored
-                      onToggle={() => store.toggleMonitor(c.login)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))
-          )}
-        </>
-      )}
-    </AppShell>
-  );
+  const [data, setData] = useState<Payload | null>(null); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(false);
+  const load = async () => { setLoading(true); try { const response = await fetch("/api/monitored"); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.message || "Unable to refresh monitored accounts."); setData(payload); setError(null); } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to refresh monitored accounts."); } finally { setLoading(false); } };
+  useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 15_000); return () => window.clearInterval(timer); }, []);
+  const clients = data?.clients || [];
+  return <AppShell title="Monitored clients" subtitle={data ? `Refreshed ${new Date(data.refreshedAt).toLocaleTimeString()} · next refresh in ${data.refreshAfterSeconds}s` : "Loading live watchlist"} right={<ReadOnlyBadge className="hidden sm:inline-flex" />}>
+    <div className="mt-4 flex justify-end"><button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-medium"><RefreshCw className={loading ? "size-3.5 animate-spin" : "size-3.5"} /> Refresh now</button></div>
+    {error && <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
+    {clients.length === 0 && !loading ? <div className="mt-6"><EmptyState icon={Radar} title="No clients monitored yet" description="Search for a live account and choose Monitor client. This watchlist refreshes safely every 15 seconds." action={<Link to="/search" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"><SearchIcon className="size-4" /> Search clients</Link>} /></div> : <div className="mt-4 space-y-3">{clients.map((client) => <article key={`${client.brokerId}-${client.login}`} className="panel p-4"><div className="flex justify-between gap-3"><div><h2 className="text-base font-semibold">{client.name}</h2><p className="num text-xs text-muted-foreground">Login {client.login} · {client.positions.length} open positions</p></div><Link to="/client/$login" params={{ login: String(client.login) }} search={{ brokerId: client.brokerId }} className="text-xs font-medium text-primary">View</Link></div>{client.unavailable ? <p className="mt-3 text-xs text-negative">{client.message}</p> : <div className="mt-4 grid grid-cols-3 gap-3"><Metric label="Balance" value={money(client.balance || 0, client.currency || "USD")} /><Metric label="Equity" value={money(client.equity || 0, client.currency || "USD")} /><Metric label="P/L" value={signedMoney(client.floatingProfit || 0, client.currency || "USD")} /></div>}</article>)}</div>}
+  </AppShell>;
 }
+function Metric({ label, value }: { label: string; value: string }) { return <div><p className="label-xs">{label}</p><p className="num mt-1 text-sm font-semibold">{value}</p></div>; }

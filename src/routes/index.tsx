@@ -25,6 +25,35 @@ export const Route = createFileRoute("/")({
 function LoginPage() {
   const navigate = useNavigate();
   const [show, setShow] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const signIn = async () => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        user?: { name?: string };
+        message?: string;
+      };
+      if (!response.ok || !payload.user) {
+        throw new Error(payload.message || "Unable to sign in.");
+      }
+      store.signIn(payload.user.name);
+      await navigate({ to: "/dashboard" });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to sign in.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col justify-center bg-background px-5 py-10">
@@ -43,10 +72,9 @@ function LoginPage() {
 
         <form
           className="panel mt-8 space-y-4 p-5"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            store.signIn();
-            navigate({ to: "/dashboard" });
+            await signIn();
           }}
         >
           <div className="space-y-1.5">
@@ -59,7 +87,8 @@ function LoginPage() {
                 id="email"
                 type="text"
                 required
-                defaultValue="sankalp@vayufx.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
                 className="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none placeholder:text-muted-foreground"
                 placeholder="you@company.com"
               />
@@ -76,7 +105,8 @@ function LoginPage() {
                 id="password"
                 type={show ? "text" : "password"}
                 required
-                defaultValue="operations"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
                 className="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none"
                 placeholder="••••••••"
               />
@@ -101,19 +131,23 @@ function LoginPage() {
             </button>
           </div>
 
+          {error && (
+            <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+
           <button
             type="submit"
+            disabled={submitting}
             className="w-full rounded-lg bg-primary py-3 text-sm font-semibold text-primary-foreground transition-opacity active:opacity-90"
           >
-            Sign in
+            {submitting ? "Signing in…" : "Sign in"}
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              store.signIn();
-              navigate({ to: "/dashboard" });
-            }}
+            onClick={() => setError("Passkey sign-in is not configured yet. Use your account credentials.")}
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-secondary py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <Fingerprint className="size-4" /> Use passkey

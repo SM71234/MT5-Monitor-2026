@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/mt5/ThemeToggle";
 import { cn } from "@/lib/utils";
-import { useApp, store } from "@/lib/app-store";
+import { useApp } from "@/lib/app-store";
 import { brokerName } from "@/lib/mt5-data";
 
 const nav = [
@@ -160,8 +160,4 @@ export function AppShell({
       </div>
     </div>
   );
-}
-
-export function signOut() {
-  store.signOut();
 }
