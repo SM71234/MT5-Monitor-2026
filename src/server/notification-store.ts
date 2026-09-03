@@ -37,8 +37,30 @@ const empty = (): Store => ({ alerts: [], snapshots: {} });
 const read = (): Store => existsSync(path()) ? { ...empty(), ...(JSON.parse(readFileSync(path(), "utf8")) as Partial<Store>) } : empty();
 const write = (store: Store) => { mkdirSync(dirname(path()), { recursive: true }); writeFileSync(path(), JSON.stringify(store, null, 2), "utf8"); };
 
+declare global {
+  // eslint-disable-next-line no-var
+  var __mt5_snapshots_cache__: Record<string, AlertPosition[]> | undefined;
+}
+
+const getSnapshotsCache = (): Record<string, AlertPosition[]> => {
+  if (!globalThis.__mt5_snapshots_cache__) {
+    globalThis.__mt5_snapshots_cache__ = read().snapshots || {};
+  }
+  return globalThis.__mt5_snapshots_cache__;
+};
+
 export const snapshotKey = (userId: string, brokerId: string, login: number) => `${userId}:${brokerId}:${login}`;
-export const readSnapshot = (key: string) => read().snapshots[key];
-export const writeSnapshot = (key: string, positions: AlertPosition[]) => { const store = read(); store.snapshots[key] = positions; write(store); };
+export const readSnapshot = (key: string) => getSnapshotsCache()[key];
+export const writeSnapshot = (key: string, positions: AlertPosition[]) => {
+  const cache = getSnapshotsCache();
+  cache[key] = positions;
+  try {
+    const store = read();
+    store.snapshots = { ...cache };
+    write(store);
+  } catch (err) {
+    console.error("[MT5 Store] Failed to persist snapshot to disk:", err);
+  }
+};
 export const appendAlert = (alert: StoredAlert) => { const store = read(); store.alerts.unshift(alert); store.alerts = store.alerts.slice(0, 2_000); write(store); };
 export const listAlerts = (userId: string, limit = 100) => read().alerts.filter((alert) => alert.userId === userId).slice(0, limit);

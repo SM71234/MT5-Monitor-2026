@@ -34,6 +34,38 @@ const asPosition = (value: unknown): AlertPosition => {
   };
 };
 
+declare global {
+  // eslint-disable-next-line no-var
+  var __mt5_poller_timer__: NodeJS.Timeout | undefined;
+  // eslint-disable-next-line no-var
+  var __mt5_poller_running__: boolean | undefined;
+  // eslint-disable-next-line no-var
+  var __mt5_recent_alerts__: Map<string, number> | undefined;
+  // eslint-disable-next-line no-var
+  var __mt5_active_client_polls__: Set<string> | undefined;
+}
+
+if (!globalThis.__mt5_recent_alerts__) {
+  globalThis.__mt5_recent_alerts__ = new Map<string, number>();
+}
+if (!globalThis.__mt5_active_client_polls__) {
+  globalThis.__mt5_active_client_polls__ = new Set<string>();
+}
+
+function isDuplicateAlert(fingerprint: string): boolean {
+  const now = Date.now();
+  const recent = globalThis.__mt5_recent_alerts__!;
+  for (const [k, time] of recent.entries()) {
+    if (now - time > 120_000) recent.delete(k);
+  }
+  const lastTime = recent.get(fingerprint);
+  if (lastTime && now - lastTime < 60_000) {
+    return true;
+  }
+  recent.set(fingerprint, now);
+  return false;
+}
+
 async function alert(
   user: SessionUser,
   item: MonitoredClient,
@@ -43,6 +75,12 @@ async function alert(
   to?: number | null,
   brokerName?: string,
 ) {
+  const fingerprint = `${item.brokerId}:${item.login}:${type}:${position.positionId}:${from ?? ""}:${to ?? ""}`;
+  if (isDuplicateAlert(fingerprint)) {
+    console.log(`[MT5 Alerting] Suppressed duplicate alert: ${fingerprint}`);
+    return;
+  }
+
   const record: StoredAlert = {
     id: randomUUID(),
     userId: user.id,
@@ -76,82 +114,93 @@ export async function pollMonitoredClient(
   user: SessionUser,
   item: MonitoredClient,
 ): Promise<{ baseline: boolean; alerts: number; error?: boolean }> {
-  let positionData;
-  try {
-    positionData = await getClientPositions(user, item.brokerId, String(item.login));
-  } catch (error) {
-    // CRITICAL: MT5 connector or read failure must NEVER be interpreted as positions closed!
-    // Preserve previous snapshot and log warning safely without failing other accounts.
-    const msg = error instanceof Error ? error.message : String(error);
-    console.warn(`[MT5 Alerting] Could not fetch positions for login ${item.login} (broker ${item.brokerId}): ${msg}`);
-    return { baseline: false, alerts: 0, error: true };
+  const clientLockKey = snapshotKey(user.id, item.brokerId, item.login);
+  const activePolls = globalThis.__mt5_active_client_polls__!;
+  if (activePolls.has(clientLockKey)) {
+    return { baseline: false, alerts: 0 };
   }
+  activePolls.add(clientLockKey);
 
-  let brokerName: string | undefined;
   try {
-    const broker = getBroker(user.id, item.brokerId);
-    brokerName = broker.name;
-  } catch {
-    // Non-critical fallback if broker not found in current user store
-  }
-  const current = positionData.positions.map(asPosition);
-  const key = snapshotKey(user.id, item.brokerId, item.login);
-  const previous = readSnapshot(key);
+    let positionData;
+    try {
+      positionData = await getClientPositions(user, item.brokerId, String(item.login));
+    } catch (error) {
+      // CRITICAL: MT5 connector or read failure must NEVER be interpreted as positions closed!
+      // Preserve previous snapshot and log warning safely without failing other accounts.
+      const msg = error instanceof Error ? error.message : String(error);
+      console.warn(`[MT5 Alerting] Could not fetch positions for login ${item.login} (broker ${item.brokerId}): ${msg}`);
+      return { baseline: false, alerts: 0, error: true };
+    }
 
-  // Baseline requirement: First time monitoring, store baseline and do NOT alert existing positions
-  if (!previous) {
+    let brokerName: string | undefined;
+    try {
+      const broker = getBroker(user.id, item.brokerId);
+      brokerName = broker.name;
+    } catch {
+      // Non-critical fallback if broker not found in current user store
+    }
+    const current = positionData.positions.map(asPosition);
+    const key = snapshotKey(user.id, item.brokerId, item.login);
+    const previous = readSnapshot(key);
+
+    // Baseline requirement: First time monitoring, store baseline and do NOT alert existing positions
+    if (!previous) {
+      writeSnapshot(key, current);
+      return { baseline: true, alerts: 0 };
+    }
+
+    const before = new Map(previous.map((p) => [p.positionId, p]));
+    const after = new Map(current.map((p) => [p.positionId, p]));
+    let alerts = 0;
+
+    // Detect new positions & modifications
+    for (const position of current) {
+      const old = before.get(position.positionId);
+      if (!old) {
+        // New position opened
+        await alert(user, item, "new_position", position, undefined, undefined, brokerName);
+        alerts++;
+        continue;
+      }
+
+      const volumeChanged = old.volume !== position.volume;
+      const slChanged = !same(old.sl, position.sl);
+      const tpChanged = !same(old.tp, position.tp);
+
+      // Deterministic classification without duplicate events
+      if (slChanged && !tpChanged && !volumeChanged) {
+        // Only SL changed
+        await alert(user, item, "sl_modified", position, old.sl, position.sl, brokerName);
+        alerts++;
+      } else if (tpChanged && !slChanged && !volumeChanged) {
+        // Only TP changed
+        await alert(user, item, "tp_modified", position, old.tp, position.tp, brokerName);
+        alerts++;
+      } else if (volumeChanged && !slChanged && !tpChanged) {
+        // Only volume modified
+        await alert(user, item, "position_modified", position, old.volume, position.volume, brokerName);
+        alerts++;
+      } else if (volumeChanged || slChanged || tpChanged) {
+        // Multiple parameters changed simultaneously -> single position_modified notification
+        await alert(user, item, "position_modified", position, old.volume, position.volume, brokerName);
+        alerts++;
+      }
+    }
+
+    // Detect closed positions
+    for (const position of previous) {
+      if (!after.has(position.positionId)) {
+        await alert(user, item, "position_closed", position, undefined, undefined, brokerName);
+        alerts++;
+      }
+    }
+
     writeSnapshot(key, current);
-    return { baseline: true, alerts: 0 };
+    return { baseline: false, alerts };
+  } finally {
+    activePolls.delete(clientLockKey);
   }
-
-  const before = new Map(previous.map((p) => [p.positionId, p]));
-  const after = new Map(current.map((p) => [p.positionId, p]));
-  let alerts = 0;
-
-  // Detect new positions & modifications
-  for (const position of current) {
-    const old = before.get(position.positionId);
-    if (!old) {
-      // New position opened
-      await alert(user, item, "new_position", position, undefined, undefined, brokerName);
-      alerts++;
-      continue;
-    }
-
-    const volumeChanged = old.volume !== position.volume;
-    const slChanged = !same(old.sl, position.sl);
-    const tpChanged = !same(old.tp, position.tp);
-
-    // Deterministic classification without duplicate events
-    if (slChanged && !tpChanged && !volumeChanged) {
-      // Only SL changed
-      await alert(user, item, "sl_modified", position, old.sl, position.sl, brokerName);
-      alerts++;
-    } else if (tpChanged && !slChanged && !volumeChanged) {
-      // Only TP changed
-      await alert(user, item, "tp_modified", position, old.tp, position.tp, brokerName);
-      alerts++;
-    } else if (volumeChanged && !slChanged && !tpChanged) {
-      // Only volume modified
-      await alert(user, item, "position_modified", position, old.volume, position.volume, brokerName);
-      alerts++;
-    } else if (volumeChanged || slChanged || tpChanged) {
-      // Multiple parameters changed simultaneously -> single position_modified notification
-      await alert(user, item, "position_modified", position, old.volume, position.volume, brokerName);
-      alerts++;
-    }
-  }
-
-  // Detect closed positions
-  for (const position of previous) {
-    if (!after.has(position.positionId)) {
-      await alert(user, item, "position_closed", position, undefined, undefined, brokerName);
-      alerts++;
-    }
-  }
-
-  writeSnapshot(key, current);
-  return { baseline: false, alerts };
 }
 
 const lastPoll = new Map<string, number>();
@@ -200,38 +249,41 @@ export async function pollAllAlerts() {
   return { checkedUsers: users.size, alerts: totalAlerts };
 }
 
-// Background poller singleton
-let pollerTimer: NodeJS.Timeout | null = null;
-let isPollingInProgress = false;
-
 export function startBackgroundPoller(): void {
-  if (pollerTimer) return;
+  // CRITICAL: Clear any existing poller across module reloads, HMR, or re-invocations
+  if (globalThis.__mt5_poller_timer__) {
+    clearInterval(globalThis.__mt5_poller_timer__);
+    globalThis.__mt5_poller_timer__ = undefined;
+  }
+
   const intervalMs = monitorPollIntervalMs();
   console.log(`[MT5 Alerting] Initializing singleton background poller (interval: ${intervalMs / 1000}s)`);
 
   const runCycle = async () => {
-    if (isPollingInProgress) return;
-    isPollingInProgress = true;
+    if (globalThis.__mt5_poller_running__) return;
+    globalThis.__mt5_poller_running__ = true;
     try {
       await pollAllAlerts();
     } catch (err) {
       console.error("[MT5 Alerting] Background polling cycle failure:", err);
     } finally {
-      isPollingInProgress = false;
+      globalThis.__mt5_poller_running__ = false;
     }
   };
 
   // Run initial cycle shortly after launch
   setTimeout(() => {
     void runCycle();
-  }, 3000);
+  }, 2000);
 
-  pollerTimer = setInterval(() => {
+  const timer = setInterval(() => {
     void runCycle();
   }, intervalMs);
 
-  if (pollerTimer && typeof pollerTimer.unref === "function") {
-    pollerTimer.unref();
+  if (timer && typeof timer.unref === "function") {
+    timer.unref();
   }
+
+  globalThis.__mt5_poller_timer__ = timer;
 }
 
