@@ -34,7 +34,9 @@ const defaultEvents: EventPrefs = {
 const getInitialActiveBroker = (): string | null => {
   if (typeof window === "undefined") return null;
   try {
-    return localStorage.getItem("mt5_active_broker_id");
+    const val = localStorage.getItem("mt5_active_broker_id");
+    if (!val || val === "none") return null;
+    return val;
   } catch {
     return null;
   }
@@ -75,7 +77,7 @@ export const store = {
     if (typeof window !== "undefined") {
       try {
         if (id) localStorage.setItem("mt5_active_broker_id", id);
-        else localStorage.removeItem("mt5_active_broker_id");
+        else localStorage.setItem("mt5_active_broker_id", "none");
       } catch {}
     }
     set({ activeBrokerId: id });
@@ -83,11 +85,11 @@ export const store = {
   setBrokers: (brokers: Broker[]) => {
     let active = state.activeBrokerId;
     if (brokers.length > 0) {
-      if (!active || !brokers.some((b) => b.id === active)) {
-        active = brokers[0]?.id ?? null;
-        if (typeof window !== "undefined" && active) {
+      if (active && !brokers.some((b) => b.id === active)) {
+        active = null;
+        if (typeof window !== "undefined") {
           try {
-            localStorage.setItem("mt5_active_broker_id", active);
+            localStorage.setItem("mt5_active_broker_id", "none");
           } catch {}
         }
       }
