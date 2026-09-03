@@ -19,8 +19,8 @@ export const connectorSecret = () =>
 export function monitorPollIntervalMs(): number {
   const envVal = envOptional(
     "MT5_MONITOR_INTERVAL_SECONDS",
-    envOptional("MONITOR_POLL_INTERVAL_SECONDS", "30"),
+    envOptional("MONITOR_POLL_INTERVAL_SECONDS", "3"),
   );
   const seconds = Number.parseInt(envVal, 10);
-  return Math.min(300, Math.max(15, Number.isFinite(seconds) ? seconds : 30)) * 1_000;
+  return Math.min(300, Math.max(1, Number.isFinite(seconds) ? seconds : 3)) * 1_000;
 }

@@ -66,7 +66,7 @@ class RealProviderReadTests(unittest.TestCase):
         self.manager = Manager()
         self.provider = RealProvider()
         self.provider._read = lambda _creds, operation: operation(self.manager)
-        self.creds = Credentials(server="broker", login=1, password="secret")
+        self.creds = Credentials(server="example.mt5.test", login=1, password="test-only-not-a-credential")
         _ROSTERS.clear()
 
     def test_name_search_caches_full_roster_and_limits_returned_data(self):

@@ -8,7 +8,7 @@ url = 'http://127.0.0.1:8765'
 headers = {"X-Connector-Secret": os.environ["CONNECTOR_SECRET"]}
 
 # Test with mock data
-creds = {'server': 'VayuFX-Live01', 'login': 1002, 'password': 'secret'}
+creds = {"server": "example.mt5.test", "login": 1002, "password": "test-only-not-a-credential"}
 
 resp = requests.get(f'{url}/health')
 print('✓ Health:', resp.json())

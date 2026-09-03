@@ -7,6 +7,8 @@ import { store, useAppState } from "@/lib/app-store";
 import { brokerName, clients, notificationMeta } from "@/lib/mt5-data";
 import { cn } from "@/lib/utils";
 
+import { useEffect } from "react";
+
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
@@ -28,6 +30,30 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const s = useAppState();
+
+  useEffect(() => {
+    if (s.brokers.length === 0) {
+      fetch("/api/brokers")
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = await res.json().catch(() => ({}));
+          if (Array.isArray(data.brokers)) {
+            store.setBrokers(
+              data.brokers.map((b: any) => ({
+                id: b.id,
+                name: b.name,
+                server: b.server,
+                status: b.status === "CONNECTED" ? "connected" : "disconnected",
+                managerLogin: b.managerLogin,
+                lastUpdate: "now",
+              }))
+            );
+          }
+        })
+        .catch(() => {});
+    }
+  }, [s.brokers.length]);
+
   const activeBroker = s.brokers.find((b) => b.id === s.activeBrokerId);
   const monitoredClients = clients.filter((c) => s.monitored.includes(c.login));
   const activePositions = monitoredClients.reduce((n, c) => n + c.positions.length, 0);

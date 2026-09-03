@@ -12,7 +12,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env
-uvicorn app.main:app --host 127.0.0.1 --port 8765
+uvicorn connector.main:app --host 127.0.0.1 --port 8765
 ```
 
 Then open http://127.0.0.1:8765/docs.

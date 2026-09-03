@@ -5,6 +5,8 @@ import { AppShell } from "@/components/mt5/AppShell";
 import { ReadOnlyBadge, StatusDot } from "@/components/mt5/primitives";
 import { cn } from "@/lib/utils";
 
+import { store, useApp } from "@/lib/app-store";
+
 type Broker = { id: string; name: string; server: string; managerLogin: string; status: "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "RECONNECTING" | "ERROR"; statusMessage: string; updatedAt: string };
 const status = (value: Broker["status"]): "connected" | "connecting" | "disconnected" | "error" => value === "CONNECTED" ? "connected" : value === "CONNECTING" || value === "RECONNECTING" ? "connecting" : value === "ERROR" ? "error" : "disconnected";
 
@@ -13,14 +15,42 @@ export const Route = createFileRoute("/brokers")({ component: BrokersPage });
 function BrokersPage() {
   const [brokers, setBrokers] = useState<Broker[]>([]);
   const [adding, setAdding] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const activeId = useApp((s) => s.activeBrokerId);
   const [error, setError] = useState<string | null>(null);
-  const load = async () => { const response = await fetch("/api/brokers"); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.message || "Unable to load saved brokers."); setBrokers(data.brokers || []); };
-  useEffect(() => { load().catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to load saved brokers.")); }, []);
-  const test = async (id: string) => { setError(null); const response = await fetch(`/api/brokers/${id}/test-connection`, { method: "POST" }); const data = await response.json().catch(() => ({})); if (!response.ok) setError(data.message || "Connection test failed."); await load(); };
+
+  const load = async () => {
+    const response = await fetch("/api/brokers");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Unable to load saved brokers.");
+    const list = (data.brokers || []) as Broker[];
+    setBrokers(list);
+    store.setBrokers(
+      list.map((b) => ({
+        id: b.id,
+        name: b.name,
+        server: b.server,
+        status: status(b.status),
+        managerLogin: b.managerLogin,
+        lastUpdate: "now",
+      }))
+    );
+  };
+
+  useEffect(() => {
+    load().catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to load saved brokers."));
+  }, []);
+
+  const test = async (id: string) => {
+    setError(null);
+    const response = await fetch(`/api/brokers/${id}/test-connection`, { method: "POST" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) setError(data.message || "Connection test failed.");
+    await load();
+  };
+
   return <AppShell title="Brokers" subtitle={`${brokers.length} saved broker connection${brokers.length === 1 ? "" : "s"}`} right={<ReadOnlyBadge className="hidden sm:inline-flex" />}>
     {error && <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
-    <div className="mt-4 space-y-3">{brokers.map((broker) => <article key={broker.id} className={cn("panel enter p-4", activeId === broker.id && "border-primary/40 bg-primary/5")}><div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3"><div className="min-w-0"><h2 className="truncate text-base font-semibold">{broker.name}</h2><p className="num truncate text-xs text-muted-foreground">{broker.server}</p><div className="mt-2 flex flex-wrap items-center gap-3"><StatusDot status={status(broker.status)} /><span className="num text-xs text-muted-foreground">Manager {broker.managerLogin}</span></div><p className="mt-2 text-xs text-muted-foreground">{broker.statusMessage}</p></div>{activeId === broker.id ? <span className="inline-flex h-fit items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-1 text-[11px] font-semibold text-primary"><Check className="size-3" /> Active</span> : <button onClick={() => setActiveId(broker.id)} className="h-fit rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium">Set active</button>}</div><div className="mt-4 flex justify-end border-t border-border pt-3"><button onClick={() => void test(broker.id)} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"><RefreshCw className="size-3.5" /> Test connection</button></div></article>)}</div>
+    <div className="mt-4 space-y-3">{brokers.map((broker) => <article key={broker.id} className={cn("panel enter p-4", activeId === broker.id && "border-primary/40 bg-primary/5")}><div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3"><div className="min-w-0"><h2 className="truncate text-base font-semibold">{broker.name}</h2><p className="num truncate text-xs text-muted-foreground">{broker.server}</p><div className="mt-2 flex flex-wrap items-center gap-3"><StatusDot status={status(broker.status)} /><span className="num text-xs text-muted-foreground">Manager {broker.managerLogin}</span></div><p className="mt-2 text-xs text-muted-foreground">{broker.statusMessage}</p></div>{activeId === broker.id ? <span className="inline-flex h-fit items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-1 text-[11px] font-semibold text-primary"><Check className="size-3" /> Active</span> : <button onClick={() => store.selectBroker(broker.id)} className="h-fit rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium hover:bg-accent">Set active</button>}</div><div className="mt-4 flex justify-end border-t border-border pt-3"><button onClick={() => void test(broker.id)} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"><RefreshCw className="size-3.5" /> Test connection</button></div></article>)}</div>
     {adding ? <AddBrokerForm onDone={async () => { setAdding(false); await load(); }} /> : <button onClick={() => setAdding(true)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-4 text-sm font-medium text-muted-foreground"><Plus className="size-4" /> Add broker connection</button>}
     <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Building2 className="size-3.5" /> Saved connections use read-only Manager sessions</p>
   </AppShell>;

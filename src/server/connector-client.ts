@@ -47,9 +47,9 @@ function dedupe<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return pending;
 }
 
-function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
+function cached<T>(key: string, fn: () => Promise<T>, ttl = CACHE_MS): Promise<T> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return Promise.resolve(hit.value as T);
+  if (hit && Date.now() - hit.at < ttl) return Promise.resolve(hit.value as T);
   return dedupe(key, async () => {
     const value = await fn();
     cache.set(key, { at: Date.now(), value });
@@ -133,12 +133,15 @@ export async function connectorGetAccount(creds: Creds, account: number) {
 
 export async function connectorGetPositions(creds: Creds, account: number) {
   const key = `pos:${creds.server}:${creds.login}:${account}`;
-  return cached(key, () =>
-    call<{
-      clientLogin: number;
-      positions: ConnectorPosition[];
-      slTpAvailable: boolean;
-      mode: string;
-    }>("/v1/clients/positions", { ...creds, account }),
+  return cached(
+    key,
+    () =>
+      call<{
+        clientLogin: number;
+        positions: ConnectorPosition[];
+        slTpAvailable: boolean;
+        mode: string;
+      }>("/v1/clients/positions", { ...creds, account }),
+    1000,
   );
 }

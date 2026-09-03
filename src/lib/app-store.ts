@@ -31,11 +31,20 @@ const defaultEvents: EventPrefs = {
   tp_modified: false,
 };
 
+const getInitialActiveBroker = (): string | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem("mt5_active_broker_id");
+  } catch {
+    return null;
+  }
+};
+
 let state: AppState = {
   authed: false,
   userName: "Sankalp",
   brokers: [],
-  activeBrokerId: null,
+  activeBrokerId: getInitialActiveBroker(),
   monitored: [],
   notifications: [],
   readIds: [],
@@ -62,7 +71,29 @@ export const store = {
   get: () => state,
   signIn: (userName?: string) => set({ authed: true, ...(userName ? { userName } : {}) }),
   signOut: () => set({ authed: false }),
-  selectBroker: (id: string) => set({ activeBrokerId: id }),
+  selectBroker: (id: string | null) => {
+    if (typeof window !== "undefined") {
+      try {
+        if (id) localStorage.setItem("mt5_active_broker_id", id);
+        else localStorage.removeItem("mt5_active_broker_id");
+      } catch {}
+    }
+    set({ activeBrokerId: id });
+  },
+  setBrokers: (brokers: Broker[]) => {
+    let active = state.activeBrokerId;
+    if (brokers.length > 0) {
+      if (!active || !brokers.some((b) => b.id === active)) {
+        active = brokers[0]?.id ?? null;
+        if (typeof window !== "undefined" && active) {
+          try {
+            localStorage.setItem("mt5_active_broker_id", active);
+          } catch {}
+        }
+      }
+    }
+    set({ brokers, activeBrokerId: active });
+  },
   addBroker: (b: Omit<Broker, "id" | "status" | "lastUpdate">) =>
     set({
       brokers: [

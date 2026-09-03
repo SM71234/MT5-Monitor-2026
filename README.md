@@ -1,33 +1,34 @@
-<<<<<<< HEAD
-# Welcome to your Lovable project
+# MT5 Client Live Monitor
 
-This project was built with [Lovable](https://lovable.dev).
+Read-only monitoring for MetaTrader 5 client accounts. The application can retrieve client accounts and open positions, but it does not expose any MT5 trade, order, dealer, or account-modification operation.
 
-## Build with Lovable
+## Local development
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Install Node.js dependencies and run the web application:
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
 ```
 
-## Built with
+The MT5 Manager connector is a separate Windows service in [`mt5-connector`](./mt5-connector). Configure its local `.env` file from the provided example; never commit that file.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
-=======
-# MT5_Monitor
->>>>>>> 2dbd7b1a5cc4834fd00cdd8a7f76410e9599ab38
+## Telegram alerts
+
+Telegram alert credentials are server-only environment variables. Add these to the web application's secret environment, not to a source file or browser form:
+
+```text
+TELEGRAM_BOT_TOKEN=<bot-token>
+TELEGRAM_CHAT_ID=<chat-id-or-channel-handle>
+MONITOR_POLL_SECRET=<long-random-value>
+```
+
+The first poll for each monitored account stores a baseline and sends no historical alerts. Subsequent polls detect new positions, closed positions, partial-volume changes, and stop-loss/take-profit changes. Each event is saved locally and is delivered through Telegram only when both Telegram variables are configured.
+
+For unattended alerts, run a scheduler every 30 seconds against `POST /api/alerts/poll` with the `X-Monitor-Poll-Secret` header. The scheduler must run from the same secure environment that can reach the MT5 connector. The interval can be changed with `MONITOR_POLL_INTERVAL_SECONDS` (15–300 seconds); calls made sooner than that are safely skipped.
+
+## Security
+
+- Do not commit `.env`, `data/`, broker passwords, bot tokens, chat IDs, or user login credentials.
+- Rotate a token immediately if it is ever disclosed.
+- Use a dedicated read-only MT5 Manager account.

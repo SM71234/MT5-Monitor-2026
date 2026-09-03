@@ -17,11 +17,14 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ApiBrokersRouteImport } from './routes/api/brokers'
 import { Route as ApiMonitoredRouteImport } from './routes/api/monitored'
+import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
 import { Route as ApiSessionRouteImport } from './routes/api/session'
 import { Route as ClientLoginRouteImport } from './routes/client.$login'
 import { Route as NotificationsIndexRouteImport } from './routes/notifications.index'
 import { Route as NotificationsIdRouteImport } from './routes/notifications.$id'
+import { Route as ApiAlertsPollRouteImport } from './routes/api/alerts/poll'
 import { Route as ApiBrokersIdRouteImport } from './routes/api/brokers.$id'
+import { Route as ApiNotificationsTestTelegramRouteImport } from './routes/api/notifications.test-telegram'
 import { Route as ApiBrokersIdStatusRouteImport } from './routes/api/brokers.$id.status'
 import { Route as ApiBrokersIdTestConnectionRouteImport } from './routes/api/brokers.$id.test-connection'
 import { Route as ApiBrokersIdClientsLoginRouteImport } from './routes/api/brokers.$id.clients.$login'
@@ -68,6 +71,11 @@ const ApiMonitoredRoute = ApiMonitoredRouteImport.update({
   path: '/api/monitored',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
+  id: '/api/notifications',
+  path: '/api/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSessionRoute = ApiSessionRouteImport.update({
   id: '/api/session',
   path: '/api/session',
@@ -88,11 +96,22 @@ const NotificationsIdRoute = NotificationsIdRouteImport.update({
   path: '/notifications/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAlertsPollRoute = ApiAlertsPollRouteImport.update({
+  id: '/api/alerts/poll',
+  path: '/api/alerts/poll',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBrokersIdRoute = ApiBrokersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiBrokersRoute,
 } as any)
+const ApiNotificationsTestTelegramRoute =
+  ApiNotificationsTestTelegramRouteImport.update({
+    id: '/test-telegram',
+    path: '/test-telegram',
+    getParentRoute: () => ApiNotificationsRoute,
+  } as any)
 const ApiBrokersIdStatusRoute = ApiBrokersIdStatusRouteImport.update({
   id: '/status',
   path: '/status',
@@ -132,11 +151,14 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/api/brokers': typeof ApiBrokersRouteWithChildren
   '/api/monitored': typeof ApiMonitoredRoute
+  '/api/notifications': typeof ApiNotificationsRouteWithChildren
   '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
   '/notifications/': typeof NotificationsIndexRoute
+  '/api/alerts/poll': typeof ApiAlertsPollRoute
   '/api/brokers/$id': typeof ApiBrokersIdRouteWithChildren
+  '/api/notifications/test-telegram': typeof ApiNotificationsTestTelegramRoute
   '/api/brokers/$id/status': typeof ApiBrokersIdStatusRoute
   '/api/brokers/$id/test-connection': typeof ApiBrokersIdTestConnectionRoute
   '/api/brokers/$id/clients/$login': typeof ApiBrokersIdClientsLoginRouteWithChildren
@@ -152,11 +174,14 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/api/brokers': typeof ApiBrokersRouteWithChildren
   '/api/monitored': typeof ApiMonitoredRoute
+  '/api/notifications': typeof ApiNotificationsRouteWithChildren
   '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
   '/notifications': typeof NotificationsIndexRoute
+  '/api/alerts/poll': typeof ApiAlertsPollRoute
   '/api/brokers/$id': typeof ApiBrokersIdRouteWithChildren
+  '/api/notifications/test-telegram': typeof ApiNotificationsTestTelegramRoute
   '/api/brokers/$id/status': typeof ApiBrokersIdStatusRoute
   '/api/brokers/$id/test-connection': typeof ApiBrokersIdTestConnectionRoute
   '/api/brokers/$id/clients/$login': typeof ApiBrokersIdClientsLoginRouteWithChildren
@@ -173,11 +198,14 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/api/brokers': typeof ApiBrokersRouteWithChildren
   '/api/monitored': typeof ApiMonitoredRoute
+  '/api/notifications': typeof ApiNotificationsRouteWithChildren
   '/api/session': typeof ApiSessionRoute
   '/client/$login': typeof ClientLoginRoute
   '/notifications/$id': typeof NotificationsIdRoute
   '/notifications/': typeof NotificationsIndexRoute
+  '/api/alerts/poll': typeof ApiAlertsPollRoute
   '/api/brokers/$id': typeof ApiBrokersIdRouteWithChildren
+  '/api/notifications/test-telegram': typeof ApiNotificationsTestTelegramRoute
   '/api/brokers/$id/status': typeof ApiBrokersIdStatusRoute
   '/api/brokers/$id/test-connection': typeof ApiBrokersIdTestConnectionRoute
   '/api/brokers/$id/clients/$login': typeof ApiBrokersIdClientsLoginRouteWithChildren
@@ -195,11 +223,14 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/brokers'
     | '/api/monitored'
+    | '/api/notifications'
     | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
     | '/notifications/'
+    | '/api/alerts/poll'
     | '/api/brokers/$id'
+    | '/api/notifications/test-telegram'
     | '/api/brokers/$id/status'
     | '/api/brokers/$id/test-connection'
     | '/api/brokers/$id/clients/$login'
@@ -215,11 +246,14 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/brokers'
     | '/api/monitored'
+    | '/api/notifications'
     | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
     | '/notifications'
+    | '/api/alerts/poll'
     | '/api/brokers/$id'
+    | '/api/notifications/test-telegram'
     | '/api/brokers/$id/status'
     | '/api/brokers/$id/test-connection'
     | '/api/brokers/$id/clients/$login'
@@ -235,11 +269,14 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/brokers'
     | '/api/monitored'
+    | '/api/notifications'
     | '/api/session'
     | '/client/$login'
     | '/notifications/$id'
     | '/notifications/'
+    | '/api/alerts/poll'
     | '/api/brokers/$id'
+    | '/api/notifications/test-telegram'
     | '/api/brokers/$id/status'
     | '/api/brokers/$id/test-connection'
     | '/api/brokers/$id/clients/$login'
@@ -256,10 +293,12 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   ApiBrokersRoute: typeof ApiBrokersRouteWithChildren
   ApiMonitoredRoute: typeof ApiMonitoredRoute
+  ApiNotificationsRoute: typeof ApiNotificationsRouteWithChildren
   ApiSessionRoute: typeof ApiSessionRoute
   ClientLoginRoute: typeof ClientLoginRoute
   NotificationsIdRoute: typeof NotificationsIdRoute
   NotificationsIndexRoute: typeof NotificationsIndexRoute
+  ApiAlertsPollRoute: typeof ApiAlertsPollRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -320,6 +359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMonitoredRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/notifications': {
+      id: '/api/notifications'
+      path: '/api/notifications'
+      fullPath: '/api/notifications'
+      preLoaderRoute: typeof ApiNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/session': {
       id: '/api/session'
       path: '/api/session'
@@ -348,12 +394,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/alerts/poll': {
+      id: '/api/alerts/poll'
+      path: '/api/alerts/poll'
+      fullPath: '/api/alerts/poll'
+      preLoaderRoute: typeof ApiAlertsPollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/brokers/$id': {
       id: '/api/brokers/$id'
       path: '/$id'
       fullPath: '/api/brokers/$id'
       preLoaderRoute: typeof ApiBrokersIdRouteImport
       parentRoute: typeof ApiBrokersRoute
+    }
+    '/api/notifications/test-telegram': {
+      id: '/api/notifications/test-telegram'
+      path: '/test-telegram'
+      fullPath: '/api/notifications/test-telegram'
+      preLoaderRoute: typeof ApiNotificationsTestTelegramRouteImport
+      parentRoute: typeof ApiNotificationsRoute
     }
     '/api/brokers/$id/status': {
       id: '/api/brokers/$id/status'
@@ -438,6 +498,17 @@ const ApiBrokersRouteWithChildren = ApiBrokersRoute._addFileChildren(
   ApiBrokersRouteChildren,
 )
 
+interface ApiNotificationsRouteChildren {
+  ApiNotificationsTestTelegramRoute: typeof ApiNotificationsTestTelegramRoute
+}
+
+const ApiNotificationsRouteChildren: ApiNotificationsRouteChildren = {
+  ApiNotificationsTestTelegramRoute: ApiNotificationsTestTelegramRoute,
+}
+
+const ApiNotificationsRouteWithChildren =
+  ApiNotificationsRoute._addFileChildren(ApiNotificationsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BrokersRoute: BrokersRoute,
@@ -447,10 +518,12 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   ApiBrokersRoute: ApiBrokersRouteWithChildren,
   ApiMonitoredRoute: ApiMonitoredRoute,
+  ApiNotificationsRoute: ApiNotificationsRouteWithChildren,
   ApiSessionRoute: ApiSessionRoute,
   ClientLoginRoute: ClientLoginRoute,
   NotificationsIdRoute: NotificationsIdRoute,
   NotificationsIndexRoute: NotificationsIndexRoute,
+  ApiAlertsPollRoute: ApiAlertsPollRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

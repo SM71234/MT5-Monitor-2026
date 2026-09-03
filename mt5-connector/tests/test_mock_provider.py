@@ -8,11 +8,11 @@ from connector.schemas import Credentials
 class MockProviderTests(unittest.TestCase):
     def setUp(self):
         self.p = MockProvider()
-        self.ok = Credentials(server="VayuFX-Live01", login=1002, password="secret")
+        self.ok = Credentials(server="example.mt5.test", login=1002, password="test-only-not-a-credential")
 
     def test_invalid_credentials(self):
         with self.assertRaises(InvalidCredentials):
-            self.p.test(Credentials(server="s", login=1, password="wrong"))
+            self.p.test(Credentials(server="s", login=1, password="invalid"))
 
     def test_search_login_name_group(self):
         self.assertEqual(len(self.p.search(self.ok, "905672", "login").clients), 1)

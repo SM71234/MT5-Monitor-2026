@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, Mail, MessageCircle, Palette, ShieldCheck, Smartphone } from "lucide-react";
 import { ThemeSegmented } from "@/components/mt5/ThemeToggle";
 import { AppShell } from "@/components/mt5/AppShell";
@@ -39,12 +39,47 @@ function SettingsPage() {
   const s = useAppState();
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
+  const [telegramConfigured, setTelegramConfigured] = useState(false);
+  const [testingTelegram, setTestingTelegram] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/notifications")
+      .then((response) => response.json())
+      .then((payload) => setTelegramConfigured(Boolean(payload.telegramConfigured)))
+      .catch(() => setTelegramConfigured(false));
+  }, []);
+
+  const handleTestTelegram = async () => {
+    if (testingTelegram) return;
+    setTestingTelegram(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/notifications/test-telegram", { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (res.ok && data.ok) {
+        setTestResult({ ok: true, message: data.message || "Test message delivered to Telegram!" });
+      } else {
+        setTestResult({
+          ok: false,
+          message: data.message || data.error || "Failed to send Telegram test message.",
+        });
+      }
+    } catch {
+      setTestResult({ ok: false, message: "Network error reaching server." });
+    } finally {
+      setTestingTelegram(false);
+    }
+  };
 
   const handleSignOut = async () => {
     if (signingOut) return;
     setSigningOut(true);
     try {
-      // The session cookie is HttpOnly, so it can only be cleared by the API.
       await fetch("/api/session", { method: "DELETE" });
     } finally {
       store.signOut();
@@ -92,13 +127,43 @@ function SettingsPage() {
             active={s.pushEnabled}
             onToggle={() => store.setPush(!s.pushEnabled)}
           />
-          <ChannelRow
-            icon={MessageCircle}
-            label="Telegram"
-            description={s.telegram.connected ? s.telegram.handle ?? "Connected" : "Send alerts to Telegram"}
-            active={s.telegram.connected}
-            onToggle={() => store.setTelegram(!s.telegram.connected)}
-          />
+          <div className="space-y-2">
+            <ChannelRow
+              icon={MessageCircle}
+              label="Telegram"
+              description={
+                telegramConfigured
+                  ? "Configured securely on the server"
+                  : "Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID on the server"
+              }
+              active={telegramConfigured}
+              action={
+                telegramConfigured ? (
+                  <button
+                    type="button"
+                    onClick={handleTestTelegram}
+                    disabled={testingTelegram}
+                    className="rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20 disabled:opacity-50"
+                  >
+                    {testingTelegram ? "Sending..." : "Test Bot"}
+                  </button>
+                ) : undefined
+              }
+            />
+            {testResult && (
+              <p
+                role="status"
+                className={cn(
+                  "rounded-lg border px-3 py-1.5 text-xs",
+                  testResult.ok
+                    ? "border-positive/40 bg-positive/10 text-positive"
+                    : "border-destructive/40 bg-destructive/10 text-destructive",
+                )}
+              >
+                {testResult.message}
+              </p>
+            )}
+          </div>
           <ChannelRow
             icon={Mail}
             label="Email alerts"
@@ -125,7 +190,10 @@ function SettingsPage() {
             const meta = notificationMeta[key];
             const enabled = s.events[key];
             return (
-              <div key={key} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+              <div
+                key={key}
+                className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
+              >
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{meta.label}</p>
                   <p className="text-xs text-muted-foreground">
@@ -179,12 +247,14 @@ function ChannelRow({
   description,
   active,
   onToggle,
+  action,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   description: string;
   active: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
+  action?: React.ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-secondary/40 p-3">
@@ -202,7 +272,21 @@ function ChannelRow({
           <p className="truncate text-xs text-muted-foreground">{description}</p>
         </div>
       </div>
-      <Switch checked={active} onChange={onToggle} />
+      <div className="flex items-center gap-2">
+        {action}
+        {onToggle ? (
+          <Switch checked={active} onChange={onToggle} />
+        ) : (
+          <span
+            className={cn(
+              "text-xs font-semibold",
+              active ? "text-positive" : "text-muted-foreground",
+            )}
+          >
+            {active ? "Connected" : "Setup needed"}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

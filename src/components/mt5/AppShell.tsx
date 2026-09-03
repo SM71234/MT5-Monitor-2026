@@ -39,7 +39,8 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const unread = useUnread();
-  const activeBroker = useApp((s) => s.activeBrokerId);
+  const activeBrokerId = useApp((s) => s.activeBrokerId);
+  const activeBroker = useApp((s) => s.brokers.find((b) => b.id === s.activeBrokerId));
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const mobileNav = nav.filter((n) => n.to !== "/brokers");
 
@@ -85,7 +86,7 @@ export function AppShell({
           <div className="rounded-lg border border-border bg-secondary/50 p-3">
             <p className="label-xs">Active broker</p>
             <p className="mt-0.5 truncate text-sm font-semibold">
-              {activeBroker ? brokerName(activeBroker) : "None selected"}
+              {activeBroker ? activeBroker.name : activeBrokerId ? brokerName(activeBrokerId) : "None selected"}
             </p>
           </div>
           <p className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">

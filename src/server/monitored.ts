@@ -2,10 +2,24 @@ import { getClient, getClientPositions } from "./brokers";
 import { addMonitored, listMonitored, removeMonitored } from "./monitor-store";
 import type { SessionUser } from "./session";
 
+import { pollMonitoredClient } from "./alerting";
+
 const cache = new Map<string, { at: number; value: unknown }>();
 const TTL = 15_000;
 
-export function monitorClient(user: SessionUser, brokerId: string, login: number) { addMonitored(user.id, brokerId, login); cache.delete(user.id); }
+export async function monitorClient(user: SessionUser, brokerId: string, login: number) {
+  const client = await getClient(user, brokerId, String(login));
+  addMonitored(user.id, brokerId, login, client.name);
+  cache.delete(user.id);
+  // Establish immediate baseline snapshot so existing positions don't emit false alerts
+  void pollMonitoredClient(user, {
+    userId: user.id,
+    brokerId,
+    login,
+    clientName: client.name,
+    createdAt: new Date().toISOString(),
+  });
+}
 export function unmonitorClient(user: SessionUser, brokerId: string, login: number) { removeMonitored(user.id, brokerId, login); cache.delete(user.id); }
 export function isMonitored(user: SessionUser, brokerId: string, login: number) { return listMonitored(user.id).some((item) => item.brokerId === brokerId && item.login === login); }
 export async function liveMonitoredClients(user: SessionUser) {
