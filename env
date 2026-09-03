@@ -4,3 +4,12 @@ SUPABASE_URL="https://txjbkuctfjntzktgwqfk.supabase.co"
 VITE_SUPABASE_PROJECT_ID="txjbkuctfjntzktgwqfk"
 VITE_SUPABASE_PUBLISHABLE_KEY="sb_publishable_2IZ6Cq-f0_gpIUH8e8LQJA_VHlBMxdJ"
 VITE_SUPABASE_URL="https://txjbkuctfjntzktgwqfk.supabase.co"
+
+
+# Server-only configurations (configure real secrets in local .env, never commit .env)
+# TELEGRAM_BOT_TOKEN="your-telegram-bot-token"
+# TELEGRAM_CHAT_ID="your-telegram-chat-id"
+# MONITOR_POLL_SECRET="your-monitor-poll-secret"
+# MONITOR_POLL_INTERVAL_SECONDS="30"
+# MT5_CONNECTOR_URL="http://127.0.0.1:8765"
+# MT5_CONNECTOR_SECRET="dev-connector-secret"

@@ -53,7 +53,7 @@ async function key(): Promise<CryptoKey> {
   if (cachedKey) return cachedKey;
   cachedKey = await crypto.subtle.importKey(
     "raw",
-    loadOrCreateKey(),
+    loadOrCreateKey() as unknown as BufferSource,
     { name: "AES-GCM" },
     false,
     ["encrypt", "decrypt"],
@@ -64,7 +64,7 @@ async function key(): Promise<CryptoKey> {
 export async function encryptSecret(plain: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
+    { name: "AES-GCM", iv: iv as unknown as BufferSource },
     await key(),
     encoder.encode(plain),
   );
@@ -85,6 +85,10 @@ export async function decryptSecret(payload: string): Promise<string> {
   const packed = new Uint8Array(body.length + tag.length);
   packed.set(body, 0);
   packed.set(tag, body.length);
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await key(), packed);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: iv as unknown as BufferSource },
+    await key(),
+    packed as unknown as BufferSource,
+  );
   return decoder.decode(plain);
 }
