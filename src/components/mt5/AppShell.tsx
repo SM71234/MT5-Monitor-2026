@@ -84,9 +84,9 @@ export function AppShell({
         </nav>
         <div className="space-y-2 border-t border-sidebar-border p-3">
           <div className="rounded-lg border border-border bg-secondary/50 p-3">
-            <p className="label-xs">Active broker</p>
+            <p className="label-xs">Dashboard focus</p>
             <p className="mt-0.5 truncate text-sm font-semibold">
-              {activeBroker ? activeBroker.name : activeBrokerId ? brokerName(activeBrokerId) : "None selected"}
+              {activeBroker ? activeBroker.name : activeBrokerId ? brokerName(activeBrokerId) : "All Brokers"}
             </p>
           </div>
           <p className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">

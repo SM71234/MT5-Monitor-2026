@@ -71,9 +71,9 @@ function Dashboard() {
       <section className="mt-4 grid grid-cols-2 gap-3">
         <Metric label="Connected brokers" value={`${connectedCount}`} sub={`${s.brokers.length} saved`} />
         <div className="panel p-3">
-          <p className="label-xs">Active broker</p>
+          <p className="label-xs">Dashboard focus</p>
           <p className="mt-1 truncate text-lg font-semibold">
-            {activeBroker ? activeBroker.name : "None"}
+            {activeBroker ? activeBroker.name : "All Brokers"}
           </p>
           {activeBroker && <StatusDot status={activeBroker.status} className="mt-0.5" />}
         </div>
