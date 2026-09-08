@@ -176,15 +176,13 @@ class RealProvider(Provider):
 
     def get_positions(self, creds: Credentials, account: int) -> PositionsResponse:
         def load(manager: Any):
-            # Verify the account first so a missing account is not represented
-            # as an empty position list.
-            self._user(manager, account)
             method = getattr(manager, "PositionGet", None)
             if not callable(method):
                 raise ConnectorError(
                     "This MT5 Manager SDK does not expose PositionGet.", "POSITIONS_NOT_SUPPORTED"
                 )
-            return [position_from_mt(position) for position in (method(int(account)) or [])]
+            raw = method(int(account))
+            return [position_from_mt(position) for position in (raw or [])]
 
         positions = self._read(creds, load)
         return PositionsResponse(

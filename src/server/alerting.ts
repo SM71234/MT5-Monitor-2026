@@ -271,18 +271,14 @@ export function startBackgroundPoller(): void {
     }
   };
 
-  // Run initial cycle shortly after launch
+  // Run initial cycle immediately after launch
   setTimeout(() => {
     void runCycle();
-  }, 2000);
+  }, 500);
 
   const timer = setInterval(() => {
     void runCycle();
   }, intervalMs);
-
-  if (timer && typeof timer.unref === "function") {
-    timer.unref();
-  }
 
   globalThis.__mt5_poller_timer__ = timer;
 }

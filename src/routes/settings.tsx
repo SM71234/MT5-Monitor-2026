@@ -40,22 +40,66 @@ function SettingsPage() {
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
   const [telegramConfigured, setTelegramConfigured] = useState(false);
+  const [botToken, setBotToken] = useState("");
+  const [chatId, setChatId] = useState("");
+  const [showTelegramForm, setShowTelegramForm] = useState(false);
+  const [savingTelegram, setSavingTelegram] = useState(false);
   const [testingTelegram, setTestingTelegram] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
     void fetch("/api/notifications")
       .then((response) => response.json())
-      .then((payload) => setTelegramConfigured(Boolean(payload.telegramConfigured)))
+      .then((payload) => {
+        setTelegramConfigured(Boolean(payload.telegramConfigured));
+        if (payload.chatId) setChatId(String(payload.chatId));
+      })
       .catch(() => setTelegramConfigured(false));
   }, []);
+
+  const handleSaveTelegram = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!botToken.trim() || !chatId.trim() || savingTelegram) return;
+    setSavingTelegram(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ botToken: botToken.trim(), chatId: chatId.trim() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (res.ok && data.ok) {
+        setTelegramConfigured(true);
+        setTestResult({
+          ok: true,
+          message: data.message || "Telegram bot configured and test message sent successfully!",
+        });
+        setShowTelegramForm(false);
+        setBotToken("");
+      } else {
+        setTestResult({
+          ok: false,
+          message: data.message || data.error || "Failed to configure Telegram bot.",
+        });
+      }
+    } catch {
+      setTestResult({ ok: false, message: "Network error saving Telegram settings." });
+    } finally {
+      setSavingTelegram(false);
+    }
+  };
 
   const handleTestTelegram = async () => {
     if (testingTelegram) return;
     setTestingTelegram(true);
     setTestResult(null);
     try {
-      const res = await fetch("/api/notifications/test-telegram", { method: "POST" });
+      const res = await fetch("/api/notifications", { method: "POST" });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         message?: string;
@@ -133,23 +177,83 @@ function SettingsPage() {
               label="Telegram"
               description={
                 telegramConfigured
-                  ? "Configured securely on the server"
-                  : "Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID on the server"
+                  ? (chatId ? `Connected to Chat ID: ${chatId}` : "Configured securely on server")
+                  : "Set Telegram Bot Token and Chat ID to receive live trade alerts"
               }
               active={telegramConfigured}
               action={
-                telegramConfigured ? (
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={handleTestTelegram}
-                    disabled={testingTelegram}
-                    className="rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20 disabled:opacity-50"
+                    onClick={() => setShowTelegramForm((prev) => !prev)}
+                    className="rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-medium hover:bg-accent"
                   >
-                    {testingTelegram ? "Sending..." : "Test Bot"}
+                    {showTelegramForm ? "Cancel" : telegramConfigured ? "Edit" : "Configure"}
                   </button>
-                ) : undefined
+                  {telegramConfigured && (
+                    <button
+                      type="button"
+                      onClick={handleTestTelegram}
+                      disabled={testingTelegram}
+                      className="rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20 disabled:opacity-50"
+                    >
+                      {testingTelegram ? "Sending..." : "Test Bot"}
+                    </button>
+                  )}
+                </div>
               }
             />
+            {showTelegramForm && (
+              <form
+                onSubmit={handleSaveTelegram}
+                className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3"
+              >
+                <h3 className="text-xs font-semibold tracking-wide uppercase text-primary">
+                  {telegramConfigured ? "Update Telegram Configuration" : "Configure Telegram Bot"}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Create a bot with <span className="font-mono text-foreground">@BotFather</span> on Telegram and obtain your Bot Token and your personal Chat ID (or group/channel ID).
+                </p>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Telegram Bot Token</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
+                    value={botToken}
+                    onChange={(e) => setBotToken(e.target.value)}
+                    className="w-full rounded-lg border border-input bg-secondary/80 px-3 py-2 text-xs font-mono outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Chat ID / Channel Handle</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 987654321 or -1001234567890"
+                    value={chatId}
+                    onChange={(e) => setChatId(e.target.value)}
+                    className="w-full rounded-lg border border-input bg-secondary/80 px-3 py-2 text-xs font-mono outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={savingTelegram}
+                    className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                  >
+                    {savingTelegram ? "Saving & Testing..." : "Save & Test Connection"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowTelegramForm(false)}
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
             {testResult && (
               <p
                 role="status"

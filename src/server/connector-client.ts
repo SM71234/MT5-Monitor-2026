@@ -133,15 +133,12 @@ export async function connectorGetAccount(creds: Creds, account: number) {
 
 export async function connectorGetPositions(creds: Creds, account: number) {
   const key = `pos:${creds.server}:${creds.login}:${account}`;
-  return cached(
-    key,
-    () =>
-      call<{
-        clientLogin: number;
-        positions: ConnectorPosition[];
-        slTpAvailable: boolean;
-        mode: string;
-      }>("/v1/clients/positions", { ...creds, account }),
-    1000,
+  return dedupe(key, () =>
+    call<{
+      clientLogin: number;
+      positions: ConnectorPosition[];
+      slTpAvailable: boolean;
+      mode: string;
+    }>("/v1/clients/positions", { ...creds, account }),
   );
 }

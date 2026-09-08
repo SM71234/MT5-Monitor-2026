@@ -1,8 +1,36 @@
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { envOptional } from "./env";
 import type { StoredAlert } from "./notification-store";
 
-export const telegramConfigured = (): boolean =>
-  Boolean(envOptional("TELEGRAM_BOT_TOKEN") && envOptional("TELEGRAM_CHAT_ID"));
+function telegramConfigFile(): string {
+  const here = dirname(fileURLToPath(import.meta.url));
+  return join(here, "..", "..", "data", "telegram.json");
+}
+
+export function getTelegramConfig(): { botToken: string; chatId: string } | null {
+  const file = telegramConfigFile();
+  if (existsSync(file)) {
+    try {
+      const data = JSON.parse(readFileSync(file, "utf-8")) as { botToken?: string; chatId?: string };
+      if (data.botToken && data.chatId) return { botToken: data.botToken, chatId: data.chatId };
+    } catch {}
+  }
+  const botToken = envOptional("TELEGRAM_BOT_TOKEN");
+  const chatId = envOptional("TELEGRAM_CHAT_ID");
+  if (botToken && chatId) return { botToken, chatId };
+  return null;
+}
+
+export function saveTelegramConfig(botToken: string, chatId: string): void {
+  const file = telegramConfigFile();
+  const dir = dirname(file);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  writeFileSync(file, JSON.stringify({ botToken: botToken.trim(), chatId: chatId.trim() }, null, 2), "utf-8");
+}
+
+export const telegramConfigured = (): boolean => getTelegramConfig() !== null;
 
 function formatPrice(val: number | null | undefined): string {
   if (val == null) return "—";
@@ -106,13 +134,14 @@ export function formatAlertMessage(alert: StoredAlert): string {
 }
 
 export async function sendTelegramRaw(text: string): Promise<{ ok: boolean; error?: string }> {
-  if (!telegramConfigured()) {
+  const cfg = getTelegramConfig();
+  if (!cfg) {
     return { ok: false, error: "Telegram bot token or chat ID is not configured." };
   }
 
   try {
-    const token = envOptional("TELEGRAM_BOT_TOKEN");
-    const chatId = envOptional("TELEGRAM_CHAT_ID");
+    const token = cfg.botToken;
+    const chatId = cfg.chatId;
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
