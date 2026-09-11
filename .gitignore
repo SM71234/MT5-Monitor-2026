@@ -34,6 +34,7 @@ dist-ssr
 # Local environment / secrets
 .env
 .env.*
+!.env.example
 mt5-connector/.env
 mt5-connector/.venv/
 

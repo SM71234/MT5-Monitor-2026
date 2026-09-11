@@ -1,0 +1,22 @@
+﻿# Caddyfile - Automatic HTTPS reverse proxy for MT5 Trade Monitor
+# Replace 'monitor.yourdomain.com' with your actual domain or VPS public IP.
+# If using a public IP, use: :80
+
+monitor.yourdomain.com {
+    # Reverse proxy to the Vite / TanStack Start web app on port 3000
+    reverse_proxy 127.0.0.1:3000 {
+        # WebSocket / Server-Sent Events headers
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    # Enable compression
+    encode gzip zstd
+
+    # Logging
+    log {
+        output file ./logs/caddy.log
+    }
+}

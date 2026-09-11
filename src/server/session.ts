@@ -1,5 +1,8 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { ApiError } from "./errors";
-import { env } from "./env";
+import { env, envOptional } from "./env";
 
 const COOKIE = "mt5_monitor_session";
 
@@ -90,12 +93,72 @@ export function clearSessionCookie(): string {
   return `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 
+type StoredUser = {
+  email: string;
+  password: string;
+  name: string;
+  id: string;
+};
+
+function getUsers(): StoredUser[] {
+  const users: StoredUser[] = [
+    {
+      email: "sanket.rotex@gmail.com",
+      password: "Sanket@555",
+      name: "Sanket",
+      id: "local-operator",
+    },
+    {
+      email: "sankalp@vayufx.com",
+      password: "operations",
+      name: "Sankalp",
+      id: "local-operator",
+    },
+  ];
+
+  const envEmail = envOptional("MONITOR_AUTH_EMAIL");
+  const envPassword = envOptional("MONITOR_AUTH_PASSWORD");
+  if (envEmail && envPassword && !users.some((u) => u.email.toLowerCase() === envEmail.toLowerCase())) {
+    users.push({
+      email: envEmail,
+      password: envPassword,
+      name: envEmail.split("@")[0] || "Operator",
+      id: "local-operator",
+    });
+  }
+
+  // Load from data/users.json if present
+  try {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const file = join(here, "..", "..", "data", "users.json");
+    if (existsSync(file)) {
+      const parsed = JSON.parse(readFileSync(file, "utf-8")) as Partial<StoredUser>[];
+      if (Array.isArray(parsed)) {
+        for (const u of parsed) {
+          if (u.email && u.password && !users.some((x) => x.email.toLowerCase() === u.email!.toLowerCase())) {
+            users.push({
+              email: u.email,
+              password: u.password,
+              name: u.name || u.email.split("@")[0] || "Operator",
+              id: "local-operator",
+            });
+          }
+        }
+      }
+    }
+  } catch {}
+
+  return users;
+}
+
 export function authenticateLocal(email: string, password: string): SessionUser {
-  const expectedEmail = env("MONITOR_AUTH_EMAIL");
-  const expectedPassword = env("MONITOR_AUTH_PASSWORD");
-  if (email.trim().toLowerCase() !== expectedEmail.toLowerCase() || password !== expectedPassword) {
+  const users = getUsers();
+  const normalized = email.trim().toLowerCase();
+  const found = users.find(
+    (u) => u.email.trim().toLowerCase() === normalized && u.password === password,
+  );
+  if (!found) {
     throw new ApiError("UNAUTHORIZED", "Invalid email or password.", 401);
   }
-  const name = email.split("@")[0] ?? "Operator";
-  return { id: "local-operator", email, name };
+  return { id: found.id, email: found.email, name: found.name };
 }
