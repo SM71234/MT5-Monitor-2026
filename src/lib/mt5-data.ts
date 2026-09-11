@@ -64,6 +64,52 @@ export type TradeNotification = {
   day: "today" | "yesterday";
 };
 
+export function toTradeNotification(alert: {
+  id: string;
+  type: NotificationType;
+  clientLogin: string;
+  clientName: string;
+  brokerId: string;
+  position?: {
+    symbol?: string;
+    direction?: "BUY" | "SELL";
+    volume?: number;
+    openPrice?: number;
+    profit?: number;
+    sl?: number | null;
+    tp?: number | null;
+    positionId?: string;
+  };
+  from?: number | null;
+  to?: number | null;
+  createdAt: string;
+}): TradeNotification {
+  const at = new Date(alert.createdAt);
+  const minutesAgo = Math.max(0, Math.floor((Date.now() - at.getTime()) / 60_000));
+  const isToday = new Date().toDateString() === at.toDateString();
+  const pos = alert.position || {};
+  return {
+    id: alert.id,
+    type: alert.type,
+    clientLogin: alert.clientLogin,
+    clientName: alert.clientName,
+    brokerId: alert.brokerId,
+    symbol: pos.symbol || "UNKNOWN",
+    side: pos.direction === "SELL" ? "SELL" : "BUY",
+    lots: Number(pos.volume ?? 0),
+    price: Number(pos.openPrice ?? 0),
+    tp: pos.tp != null ? Number(pos.tp) : null,
+    sl: pos.sl != null ? Number(pos.sl) : null,
+    ...(alert.from != null ? { from: Number(alert.from) } : {}),
+    ...(alert.to != null ? { to: Number(alert.to) } : {}),
+    pl: Number(pos.profit ?? 0),
+    positionId: pos.positionId ? String(pos.positionId) : undefined,
+    minutesAgo,
+    time: at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    day: isToday ? "today" : "yesterday",
+  };
+}
+
 export const brokers: Broker[] = [
   {
     id: "vayufx",

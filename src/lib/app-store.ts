@@ -114,6 +114,8 @@ export const store = {
         ? state.monitored.filter((l) => l !== login)
         : [...state.monitored, login],
     }),
+  setNotifications: (notifications: TradeNotification[]) => set({ notifications }),
+  setMonitored: (monitored: string[]) => set({ monitored }),
   markAllRead: () => set({ readIds: state.notifications.map((n) => n.id) }),
   markRead: (id: string) =>
     set({ readIds: state.readIds.includes(id) ? state.readIds : [...state.readIds, id] }),
