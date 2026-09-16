@@ -3,18 +3,39 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { envOptional } from "./env";
 import type { StoredAlert } from "./notification-store";
+import { isPostgresConfigured, query } from "./db";
 
 function telegramConfigFile(): string {
   const here = dirname(fileURLToPath(import.meta.url));
   return join(here, "..", "..", "data", "telegram.json");
 }
 
+let memoryTelegramConfig: { botToken: string; chatId: string } | null = null;
+
+if (isPostgresConfigured()) {
+  void (async () => {
+    try {
+      const rows = await query<any>("SELECT bot_token, chat_id FROM telegram_config WHERE id = 'primary' LIMIT 1");
+      if (rows && rows.length > 0 && rows[0].bot_token && rows[0].chat_id) {
+        memoryTelegramConfig = { botToken: rows[0].bot_token, chatId: rows[0].chat_id };
+      }
+    } catch (err) {
+      console.error("[PostgreSQL] Hydration error for telegram_config:", err);
+    }
+  })();
+}
+
 export function getTelegramConfig(): { botToken: string; chatId: string } | null {
+  if (memoryTelegramConfig) return memoryTelegramConfig;
+
   const file = telegramConfigFile();
   if (existsSync(file)) {
     try {
       const data = JSON.parse(readFileSync(file, "utf-8")) as { botToken?: string; chatId?: string };
-      if (data.botToken && data.chatId) return { botToken: data.botToken, chatId: data.chatId };
+      if (data.botToken && data.chatId) {
+        memoryTelegramConfig = { botToken: data.botToken, chatId: data.chatId };
+        return memoryTelegramConfig;
+      }
     } catch {}
   }
   const botToken = envOptional("TELEGRAM_BOT_TOKEN");
@@ -24,10 +45,26 @@ export function getTelegramConfig(): { botToken: string; chatId: string } | null
 }
 
 export function saveTelegramConfig(botToken: string, chatId: string): void {
+  const cleanToken = botToken.trim();
+  const cleanChatId = chatId.trim();
+  memoryTelegramConfig = { botToken: cleanToken, chatId: cleanChatId };
+
   const file = telegramConfigFile();
   const dir = dirname(file);
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  writeFileSync(file, JSON.stringify({ botToken: botToken.trim(), chatId: chatId.trim() }, null, 2), "utf-8");
+  writeFileSync(file, JSON.stringify({ botToken: cleanToken, chatId: cleanChatId }, null, 2), "utf-8");
+
+  if (isPostgresConfigured()) {
+    void query(
+      `INSERT INTO telegram_config (id, bot_token, chat_id, updated_at)
+       VALUES ('primary', $1, $2, NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         bot_token = EXCLUDED.bot_token,
+         chat_id = EXCLUDED.chat_id,
+         updated_at = NOW();`,
+      [cleanToken, cleanChatId],
+    ).catch((err) => console.error("[PostgreSQL] Telegram config sync error:", err));
+  }
 }
 
 export const telegramConfigured = (): boolean => getTelegramConfig() !== null;

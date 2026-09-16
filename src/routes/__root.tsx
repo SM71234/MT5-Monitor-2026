@@ -36,7 +36,7 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
+  console.error("[Root ErrorComponent caught error]:", error);
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
@@ -44,14 +44,24 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
+      <div className="max-w-lg text-center space-y-4">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           This page didn't load
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        {error && (
+          <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-left text-xs font-mono text-destructive">
+            <p className="font-bold">{error.message || String(error)}</p>
+            {error.stack && (
+              <pre className="mt-1 text-[10px] whitespace-pre-wrap max-h-40 overflow-y-auto">
+                {error.stack}
+              </pre>
+            )}
+          </div>
+        )}
+        <div className="flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
               router.invalidate();
