@@ -34,11 +34,11 @@ export type StoredUser = {
   permissions: UserPermissions;
   limits: UserLimits;
   createdAt: string;
-  approvedAt?: string | null;
-  approvedBy?: string | null;
-  lastLoginAt?: string | null;
-  suspendedAt?: string | null;
-  deletedAt?: string | null;
+  approvedAt?: string | null | undefined;
+  approvedBy?: string | null | undefined;
+  lastLoginAt?: string | null | undefined;
+  suspendedAt?: string | null | undefined;
+  deletedAt?: string | null | undefined;
 };
 
 export type PublicUser = Omit<StoredUser, "passwordHash">;
@@ -201,7 +201,7 @@ export function ensureInitialUsers(): void {
 
   // 1. Ensure administrator exists
   // Uses environment variable INITIAL_ADMIN_EMAIL / INITIAL_ADMIN_PASSWORD if supplied on VPS.
-  const envAdminEmail = (process.env.INITIAL_ADMIN_EMAIL || "").trim().toLowerCase();
+  const envAdminEmail = (process.env["INITIAL_ADMIN_EMAIL"] || "").trim().toLowerCase();
   const existingAdmin = users.find(
     (u) =>
       u.role === "ADMIN" ||
@@ -210,8 +210,8 @@ export function ensureInitialUsers(): void {
 
   if (!existingAdmin) {
     const adminEmail = envAdminEmail || "admin@example.com";
-    const adminPass = process.env.INITIAL_ADMIN_PASSWORD || "Admin@#123";
-    const adminName = process.env.INITIAL_ADMIN_NAME || "Administrator";
+    const adminPass = process.env["INITIAL_ADMIN_PASSWORD"] || "Admin@#123";
+    const adminName = process.env["INITIAL_ADMIN_NAME"] || "Administrator";
     const now = new Date().toISOString();
     users.unshift({
       id: "admin-" + randomUUID().slice(0, 8),
@@ -231,7 +231,7 @@ export function ensureInitialUsers(): void {
   }
 
   // 2. Ensure initial operator user exists
-  const envOpEmail = (process.env.INITIAL_OPERATOR_EMAIL || "").trim().toLowerCase();
+  const envOpEmail = (process.env["INITIAL_OPERATOR_EMAIL"] || "").trim().toLowerCase();
   let opUser = users.find(
     (u) =>
       u.id === "local-operator" ||
@@ -245,7 +245,7 @@ export function ensureInitialUsers(): void {
       name: "Operator",
       email: envOpEmail,
       username: envOpEmail.split("@")[0] || "operator",
-      passwordHash: hashPassword(process.env.INITIAL_OPERATOR_PASSWORD || "Operator@123"),
+      passwordHash: hashPassword(process.env["INITIAL_OPERATOR_PASSWORD"] || "Operator@123"),
       role: "USER",
       status: "ACTIVE",
       permissions: DEFAULT_USER_PERMISSIONS,
@@ -272,18 +272,18 @@ if (isPostgresConfigured()) {
       const rows = await query<any>("SELECT * FROM users ORDER BY created_at ASC");
       if (rows && rows.length > 0) {
         memoryUsers = rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          email: r.email,
-          username: r.username,
-          passwordHash: r.password_hash,
-          role: r.role,
-          status: r.status,
+          id: String(r.id),
+          name: String(r.name),
+          email: String(r.email),
+          username: String(r.username),
+          passwordHash: String(r.password_hash),
+          role: r.role as UserRole,
+          status: r.status as UserStatus,
           permissions: typeof r.permissions === "string" ? JSON.parse(r.permissions) : r.permissions,
           limits: typeof r.limits === "string" ? JSON.parse(r.limits) : r.limits,
           createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
           approvedAt: r.approved_at ? new Date(r.approved_at).toISOString() : null,
-          approvedBy: r.approved_by,
+          approvedBy: r.approved_by ? String(r.approved_by) : null,
           lastLoginAt: r.last_login_at ? new Date(r.last_login_at).toISOString() : null,
           suspendedAt: r.suspended_at ? new Date(r.suspended_at).toISOString() : null,
           deletedAt: r.deleted_at ? new Date(r.deleted_at).toISOString() : null,
@@ -418,23 +418,24 @@ export function updateUserStatus(
   ensureInitialUsers();
   const users = readAllUsers();
   const idx = users.findIndex((u) => u.id === userId);
-  if (idx < 0) {
+  const current = users[idx];
+  if (idx < 0 || !current) {
     throw new ApiError("USER_NOT_FOUND", "User not found.", 404);
   }
 
-  const current = users[idx];
   const now = new Date().toISOString();
-
-  users[idx] = {
+  const updatedUser: StoredUser = {
     ...current,
     status,
-    ...(status === "ACTIVE" ? { approvedAt: current.approvedAt || now, approvedBy: approvedBy || "ADMIN", suspendedAt: null } : {}),
-    ...(status === "SUSPENDED" ? { suspendedAt: now } : {}),
-    ...(status === "DELETED" ? { deletedAt: now } : {}),
+    approvedAt: status === "ACTIVE" ? (current.approvedAt || now) : current.approvedAt,
+    approvedBy: status === "ACTIVE" ? (approvedBy || "ADMIN") : current.approvedBy,
+    suspendedAt: status === "SUSPENDED" ? now : (status === "ACTIVE" ? null : current.suspendedAt),
+    deletedAt: status === "DELETED" ? now : current.deletedAt,
   };
 
+  users[idx] = updatedUser;
   writeAllUsers(users);
-  return publicUser(users[idx]);
+  return publicUser(updatedUser);
 }
 
 export function updateUserPermissions(
@@ -444,20 +445,22 @@ export function updateUserPermissions(
   ensureInitialUsers();
   const users = readAllUsers();
   const idx = users.findIndex((u) => u.id === userId);
-  if (idx < 0) {
+  const current = users[idx];
+  if (idx < 0 || !current) {
     throw new ApiError("USER_NOT_FOUND", "User not found.", 404);
   }
 
-  users[idx] = {
-    ...users[idx],
+  const updatedUser: StoredUser = {
+    ...current,
     permissions: {
-      ...users[idx].permissions,
+      ...current.permissions,
       ...permissions,
     },
   };
 
+  users[idx] = updatedUser;
   writeAllUsers(users);
-  return publicUser(users[idx]);
+  return publicUser(updatedUser);
 }
 
 export function updateUserLimits(
@@ -467,28 +470,34 @@ export function updateUserLimits(
   ensureInitialUsers();
   const users = readAllUsers();
   const idx = users.findIndex((u) => u.id === userId);
-  if (idx < 0) {
+  const current = users[idx];
+  if (idx < 0 || !current) {
     throw new ApiError("USER_NOT_FOUND", "User not found.", 404);
   }
 
-  users[idx] = {
-    ...users[idx],
+  const updatedUser: StoredUser = {
+    ...current,
     limits: {
-      ...users[idx].limits,
+      ...current.limits,
       ...limits,
     },
   };
 
+  users[idx] = updatedUser;
   writeAllUsers(users);
-  return publicUser(users[idx]);
+  return publicUser(updatedUser);
 }
 
 export function recordUserLogin(userId: string): void {
   ensureInitialUsers();
   const users = readAllUsers();
   const idx = users.findIndex((u) => u.id === userId);
-  if (idx >= 0) {
-    users[idx].lastLoginAt = new Date().toISOString();
+  const current = users[idx];
+  if (idx >= 0 && current) {
+    users[idx] = {
+      ...current,
+      lastLoginAt: new Date().toISOString(),
+    };
     writeAllUsers(users);
   }
 }

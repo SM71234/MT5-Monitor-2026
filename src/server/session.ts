@@ -86,7 +86,7 @@ export async function readSession(request: Request): Promise<SessionUser | null>
       id: payload.id,
       email: payload.email,
       name: payload.name,
-      username: payload.username || payload.email.split("@")[0],
+      username: payload.username || (payload.email ? payload.email.split("@")[0] || "user" : "user"),
       role: payload.role || "USER",
       status: payload.status || "ACTIVE",
     };

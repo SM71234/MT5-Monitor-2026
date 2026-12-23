@@ -233,7 +233,14 @@ export async function pollAllAlerts() {
   const items = listAllMonitored();
   const users = new Map<string, SessionUser>();
   for (const item of items) {
-    users.set(item.userId, { id: item.userId, email: "", name: "Operator" });
+    users.set(item.userId, {
+      id: item.userId,
+      email: "",
+      name: "Operator",
+      username: "operator",
+      role: "USER",
+      status: "ACTIVE",
+    });
   }
 
   let totalAlerts = 0;

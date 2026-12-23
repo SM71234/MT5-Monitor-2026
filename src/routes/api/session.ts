@@ -45,7 +45,7 @@ export const Route = createFileRoute("/api/session")({
           }
 
           const clientIp =
-            request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
             request.headers.get("x-real-ip") ||
             "local";
 

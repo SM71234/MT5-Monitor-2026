@@ -13,7 +13,7 @@ declare global {
 }
 
 export function getDatabaseUrl(): string | null {
-  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const url = process.env["DATABASE_URL"] || process.env["POSTGRES_URL"];
   if (url && url.trim().length > 0) {
     return url.trim();
   }

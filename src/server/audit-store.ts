@@ -182,11 +182,11 @@ export function logAudit(entry: {
 }
 
 export function listAuditLogs(options?: {
-  limit?: number;
-  offset?: number;
-  actorId?: string;
-  action?: string;
-  targetType?: string;
+  limit?: number | undefined;
+  offset?: number | undefined;
+  actorId?: string | undefined;
+  action?: string | undefined;
+  targetType?: string | undefined;
 }): { logs: AuditLogEntry[]; total: number } {
   let all = readAllAuditLogs();
 
@@ -206,4 +206,8 @@ export function listAuditLogs(options?: {
   const logs = all.slice(offset, offset + limit);
 
   return { logs, total };
+}
+
+export function getRecentAuditLogs(limit = 10): AuditLogEntry[] {
+  return listAuditLogs({ limit }).logs;
 }
